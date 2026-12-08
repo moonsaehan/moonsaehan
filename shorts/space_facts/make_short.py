@@ -1,6 +1,6 @@
 """우주에 대한 소름 돋는 사실 5가지 - 퍼블릭 도메인(NASA) 영상 기반 유튜브 쇼츠.
 
-사용 영상은 전부 Wikimedia Commons의 Public domain(NASA) 파일이며 CREDITS.md에 출처를 적어둠.
+사용 영상은 전부 NASA Image and Video Library의 퍼블릭 도메인 영상이며 CREDITS.md에 출처를 적어둠.
 실행: python3 make_short.py <클립폴더>  ->  out/space_facts.mp4
 클립폴더에는 아래 CLIPS의 file 이름으로 원본 영상이 있어야 함.
 """
@@ -23,19 +23,19 @@ OUTRO = 3.5
 
 # start: 원본에서 시작 지점(초), speed: 재생 속도(1=원본, 0.5=슬로모션)
 FACTS = [
-    dict(file="iss.webm", start=0.0, speed=1.0,
+    dict(file="earth.mp4", start=1680.0, speed=1.0,
          head="우주정거장에선", big="하루에 해돋이를\n16번 본다",
-         sub="90분마다 지구를 한 바퀴 돌기 때문"),
-    dict(file="sun.webm", start=0.0, speed=0.6,
+         sub="약 90분마다 지구를 한 바퀴 돌기 때문"),
+    dict(file="sun.mp4", start=24.0, speed=1.0,
          head="지금 보이는 태양은", big="8분 전의\n모습이다",
          sub="햇빛이 지구까지 오는 데 약 8분 20초"),
-    dict(file="aurora.webm", start=6.0, speed=1.0,
-         head="우주정거장은 가끔", big="오로라 속을\n지나간다",
-         sub="오로라는 고도 100~400km까지 솟음"),
-    dict(file="moon.ogv", start=0.0, speed=1.0,
+    dict(file="earth.mp4", start=300.0, speed=2.0,
+         head="우주정거장의 속도는", big="총알보다\n8배 빠르다",
+         sub="초속 7.7km, 서울→부산 1분도 안 걸림"),
+    dict(file="moon.mp4", start=0.0, speed=1.0, fit=True,
          head="달은 매년", big="3.8cm씩\n멀어지고 있다",
          sub="아폴로가 놓고 온 거울로 측정한 값"),
-    dict(file="saturn.ogv", start=2.0, speed=1.0,
+    dict(file="saturn.mp4", start=29.2, speed=1.0,
          head="거대한 욕조가 있다면", big="토성은\n물에 뜬다",
          sub="평균 밀도가 물보다 낮은 유일한 행성"),
 ]
@@ -68,10 +68,13 @@ def text_center(d, cx, cy, txt, size, fill, stroke=8, spacing=16):
                      align="center", stroke_width=stroke, stroke_fill=(0, 0, 0))
 
 
-def read_clip(path, start, speed, seconds):
+def read_clip(path, start, speed, seconds, fit=False):
     """ffmpeg로 클립을 1080x1920 세로로 꽉 채워 잘라서(크롭) 프레임 배열로 읽음. 짧으면 루프."""
-    vf = (f"setpts=PTS/{speed},fps={FPS},scale={W}:{H}:force_original_aspect_ratio=increase,"
-          f"crop={W}:{H},format=rgb24")
+    if fit:  # 크롭 없이 화면 가운데 크게(작은 천체용)
+        size = f"scale={int(W*1.5)}:-2,crop={W}:ih,pad={W}:{H}:0:(oh-ih)/2-200"
+    else:
+        size = f"scale={W}:{H}:force_original_aspect_ratio=increase,crop={W}:{H}"
+    vf = f"setpts=PTS/{speed},fps={FPS},{size},format=rgb24"
     cmd = ["ffmpeg", "-loglevel", "error", "-stream_loop", "-1", "-ss", str(start), "-i", path,
            "-t", str(seconds), "-vf", vf, "-an", "-f", "rawvideo", "-"]
     raw = subprocess.run(cmd, capture_output=True, check=True).stdout
@@ -192,7 +195,7 @@ def main():
     seg_frames = int(SEG * FPS)
     last = None
     for idx, f in enumerate(FACTS):
-        frames = read_clip(os.path.join(clipdir, f["file"]), f["start"], f["speed"], SEG + 0.5)
+        frames = read_clip(os.path.join(clipdir, f["file"]), f["start"], f["speed"], SEG + 0.1, f.get("fit", False))
         for k in range(seg_frames):
             fr = frames[min(k, len(frames) - 1)]
             t = k / FPS
