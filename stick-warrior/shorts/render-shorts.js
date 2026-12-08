@@ -32,10 +32,10 @@ await pg.evaluate(()=>{
   const out=document.createElement('canvas');out.width=VW;out.height=VH;const o=out.getContext('2d'),wc=world.getContext('2d');
   const SW=window.__SW,CROP=720,K=1080/CROP;
   const C={ink:['잉크','#1d2b53'],dotty:['점선','#2f7bd8'],smudge:['번짐','#d7263d'],master:['연필 사부','#6b5440'],m1:['졸개 1','#767a84'],m2:['졸개 2','#767a84'],m3:['졸개 3','#767a84']};
-  // 카메라: 화면 안 인물들의 평균 x를 최근 0.6초 동안 부드럽게 따라감
+  // 카메라: 화면 안 인물들의 양 끝 가운데를 최근 0.6초 동안 부드럽게 따라감
   function camX(t){const si=SW.S.findIndex((s,i)=>t<SW.ST[i]+s.d);const i=si<0?SW.S.length-1:si,s=SW.S[i];let sum=0,n=0;
-    for(let k=0;k<=6;k++){const lt=Math.max(0,t-SW.ST[i]-k*.1);for(const id in s.A){const kf=s.A[id];let x=kf[0][1];for(let j=0;j<kf.length;j++){if(kf[j][0]<=lt)x=kf[j][1];if(j+1<kf.length&&kf[j][0]<=lt&&lt<kf[j+1][0]){const p=(lt-kf[j][0])/(kf[j+1][0]-kf[j][0]);x=kf[j][1]+(kf[j+1][1]-kf[j][1])*p}}
-      if(x>-20&&x<980){sum+=x;n++}}}
+    for(let k=0;k<=6;k++){let lo=1e9,hi=-1e9;const lt=Math.max(0,t-SW.ST[i]-k*.1);for(const id in s.A){const kf=s.A[id];let x=kf[0][1];for(let j=0;j<kf.length;j++){if(kf[j][0]<=lt)x=kf[j][1];if(j+1<kf.length&&kf[j][0]<=lt&&lt<kf[j+1][0]){const p=(lt-kf[j][0])/(kf[j+1][0]-kf[j][0]);x=kf[j][1]+(kf[j+1][1]-kf[j][1])*p}}
+      if(x>-20&&x<980){lo=Math.min(lo,x);hi=Math.max(hi,x)}}if(hi>=lo){sum+=(lo+hi)/2;n++}}
     const c=n?sum/n:480;return Math.max(CROP/2,Math.min(960-CROP/2,c))}
   function wrap(ctx,txt,maxW){const out=[];let line='';for(const ch of txt){if(ctx.measureText(line+ch).width>maxW&&line){out.push(line);line=ch}else line+=ch}if(line)out.push(line);return out}
   window.__frame=(t)=>{
