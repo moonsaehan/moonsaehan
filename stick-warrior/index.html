@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>막대 전사 잉크</title>
-<meta name="claude:search" content="공책 위에 그려진 막대인간들이 싸우는 약 2분짜리 6화 액션 애니메이션. 재생, 일시정지, 화별 이동, 속도 조절을 하며 시청한다. 줄 공책 종이와 밤 옥상 배경, 말풍선과 '퍽!' 같은 타격 글자가 나오는 옛 플래시 막대인간 싸움 애니메이션 풍이다.">
+<meta name="claude:search" content="공책 위에 그려진 막대인간들이 싸우는 약 2분짜리 6화 액션 애니메이션. 재생, 일시정지, 화별 이동, 속도 조절을 하며 시청하고, 장면마다 바뀌는 배경음악과 타격 효과음이 나온다. 줄 공책 종이와 밤 옥상 배경, 말풍선과 '퍽!' 같은 타격 글자가 나오는 옛 플래시 막대인간 싸움 애니메이션 풍이다.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Gaegu:wght@400;700&family=Black+Han+Sans&display=swap" rel="stylesheet">
 <style>
@@ -44,7 +44,7 @@ input[type=range]{flex:1 1 220px;accent-color:var(--red);height:44px}
 .eps button span{font-weight:700;font-size:19px;line-height:1.2}
 .eps button[aria-current=true]{border-color:var(--red);box-shadow:inset 4px 0 0 var(--red)}
 footer{margin-top:22px;color:var(--soft);font-size:15px}
-@media(max-width:600px){.sub{min-height:56px}#mute,#spd{padding:0 10px}}
+@media(max-width:600px){.sub{min-height:56px}#mus,#sfx,#spd{padding:0 10px}}
 </style>
 </head>
 <body>
@@ -52,7 +52,7 @@ footer{margin-top:22px;color:var(--soft);font-size:15px}
 <header><h1>막대 전사 <b>잉크</b></h1><p>공책 속 막대인간 액션 단편 · 전 6화 · 약 2분</p></header>
 <div class="screen" id="screen">
   <canvas id="cv" aria-label="막대인간 싸움 애니메이션"></canvas>
-  <button class="poster" id="poster"><strong>막대 전사 잉크</strong><span>지우개 악당 '번짐'으로부터 공책 마을을 지켜라</span><i aria-hidden="true">▶</i><span>눌러서 재생 (소리 있음)</span></button>
+  <button class="poster" id="poster"><strong>막대 전사 잉크</strong><span>지우개 악당 '번짐'으로부터 공책 마을을 지켜라</span><i aria-hidden="true">▶</i><span>눌러서 재생 (배경음악·효과음 있음)</span></button>
 </div>
 <div class="sub" id="sub" aria-live="polite"><b style="background:#1d2b53">자막</b><span>재생을 누르면 이야기가 시작됩니다.</span></div>
 <div class="ctl">
@@ -60,7 +60,8 @@ footer{margin-top:22px;color:var(--soft);font-size:15px}
   <input type="range" id="seek" min="0" max="100" step="0.01" value="0" aria-label="재생 위치">
   <span class="time" id="time">0:00 / 0:00</span>
   <button id="spd" aria-label="재생 속도">1배속</button>
-  <button id="mute" aria-pressed="false">소리 켬</button>
+  <button id="mus" aria-pressed="true">♪ 음악 켬</button>
+  <button id="sfx" aria-pressed="true">효과음 켬</button>
 </div>
 <ul class="eps" id="eps"></ul>
 <footer>스페이스바 재생·정지, ← → 5초 이동. 등장인물과 시나리오는 모두 이 작품을 위해 새로 만든 것입니다.</footer>
@@ -203,7 +204,7 @@ function bubble(x,y,txt,col){ctx.font='700 26px Gaegu';const w=ctx.measureText(t
 function caption(txt){ctx.font='700 28px Gaegu';const w=ctx.measureText(txt).width+44;ctx.fillStyle='rgba(15,18,35,.85)';ctx.beginPath();ctx.roundRect((W-w)/2,22,w,50,10);ctx.fill();ctx.fillStyle='#fff';ctx.textAlign='center';ctx.textBaseline='middle';ctx.fillText(txt,W/2,49)}
 
 /* ---------- 렌더 ---------- */
-let cur=S[0],T=0,playing=false,speed=1,muted=false,ac=null,lastLine='';
+let cur=S[0],T=0,playing=false,speed=1,ac=null,lastLine='';
 function sceneAt(t){let i=S.length-1;for(let k=0;k<S.length;k++)if(t<ST[k]+S[k].d){i=k;break}return i}
 function render(t){const si=sceneAt(t),s=S[si],lt=Math.min(t-ST[si],s.d-.001);cur=s;
  const g={},ids=Object.keys(s.A);for(const id of ids)g[id]=geo(at(s.A[id],lt),lt);
@@ -220,13 +221,61 @@ function render(t){const si=sceneAt(t),s=S[si],lt=Math.min(t-ST[si],s.d-.001);cu
  const key=line1?line1.join('|'):'';if(started&&key!==lastLine){lastLine=key;const who=line1&&line1[0]&&C[line1[0]];subN.textContent=who?who.n:'해설';subN.style.background=who?who.c:'#3a3a48';subT.textContent=line1?line1[1]:'…'}
  epBtns.forEach((b,i)=>b.setAttribute('aria-current',i==si))}
 
-/* ---------- 소리 ---------- */
-function snd(k){if(muted||!ac)return;const t=ac.currentTime;
- if(k=='clash'){const o=ac.createOscillator(),g=ac.createGain();o.type='triangle';o.frequency.setValueAtTime(2000,t);o.frequency.exponentialRampToValueAtTime(900,t+.25);g.gain.setValueAtTime(.16,t);g.gain.exponentialRampToValueAtTime(.001,t+.3);o.connect(g).connect(ac.destination);o.start(t);o.stop(t+.32);return}
- const len=k=='blast'?1.2:.2,b=ac.createBuffer(1,ac.sampleRate*len,ac.sampleRate),d=b.getChannelData(0);for(let i=0;i<d.length;i++)d[i]=(Math.random()*2-1)*Math.pow(1-i/d.length,k=='blast'?1:3);
- const s=ac.createBufferSource(),f=ac.createBiquadFilter(),g=ac.createGain();s.buffer=b;f.type='lowpass';f.frequency.value=k=='blast'?1500:1000;g.gain.value=k=='blast'?.3:.5;s.connect(f).connect(g).connect(ac.destination);s.start(t);
- if(k=='hit'){const o=ac.createOscillator(),g2=ac.createGain();o.frequency.setValueAtTime(150,t);o.frequency.exponentialRampToValueAtTime(45,t+.18);g2.gain.setValueAtTime(.5,t);g2.gain.exponentialRampToValueAtTime(.001,t+.2);o.connect(g2).connect(ac.destination);o.start(t);o.stop(t+.22)}}
-function sounds(t0,t1){if(t1-t0>.5||t1<t0)return;for(let i=0;i<S.length;i++)for(const e of S[i].fx){const et=ST[i]+e[0];if(et>t0&&et<=t1&&(e[1]=='hit'||e[1]=='clash'||e[1]=='blast'))snd(e[1])}}
+/* ---------- 소리: 효과음 + 배경음악 (Web Audio로 직접 합성) ---------- */
+let mG=null,fG=null,musOn=true,sfxOn=true;
+function initAudio(){if(ac)return;ac=new (window.AudioContext||window.webkitAudioContext)();mG=ac.createGain();fG=ac.createGain();mG.gain.value=musOn?.2:0;fG.gain.value=sfxOn?.9:0;mG.connect(ac.destination);fG.connect(ac.destination)}
+function tone(f,t,d,{type='sine',v=.3,to=null,dest=fG,lp=0,att=.005}={}){const o=ac.createOscillator(),g=ac.createGain();o.type=type;o.frequency.setValueAtTime(f,t);if(to)o.frequency.exponentialRampToValueAtTime(to,t+d);g.gain.setValueAtTime(0,t);g.gain.linearRampToValueAtTime(v,t+att);g.gain.exponentialRampToValueAtTime(.0008,t+d);let n=o;if(lp){const fl=ac.createBiquadFilter();fl.type='lowpass';fl.frequency.value=lp;o.connect(fl);n=fl}n.connect(g).connect(dest);o.start(t);o.stop(t+d+.05)}
+let NB=null;function noise(t,d,{v=.4,type='lowpass',f=1000,to=null,q=1,dest=fG,pow=2}={}){if(!NB){NB=ac.createBuffer(1,ac.sampleRate*2,ac.sampleRate);const a=NB.getChannelData(0);for(let i=0;i<a.length;i++)a[i]=Math.random()*2-1}
+ const s=ac.createBufferSource(),fl=ac.createBiquadFilter(),g=ac.createGain();s.buffer=NB;fl.type=type;fl.Q.value=q;fl.frequency.setValueAtTime(f,t);if(to)fl.frequency.exponentialRampToValueAtTime(to,t+d);g.gain.setValueAtTime(v,t);g.gain.exponentialRampToValueAtTime(.0008,t+d);s.connect(fl).connect(g).connect(dest);s.start(t,Math.random());s.stop(t+d+.05)}
+const VOICE={ink:520,dotty:760,smudge:260,master:340,m1:430,m2:400,m3:460};
+function snd(k,o){if(!ac||!sfxOn)return;const t=ac.currentTime+.01;
+ switch(k){
+ case'hit':noise(t,.18,{v:.6,f:1200});tone(150,t,.2,{v:.6,to:45});break;
+ case'clash':tone(2000,t,.35,{type:'triangle',v:.16,to:1500});tone(2730,t,.3,{type:'triangle',v:.1,to:2200});noise(t,.08,{v:.3,type:'highpass',f:5000});break;
+ case'blast':noise(t,1.4,{v:.45,f:400,to:3000,q:3,type:'bandpass',pow:1});tone(90,t,1.4,{type:'sawtooth',v:.2,to:300,lp:900});break;
+ case'boom':tone(85,t,.7,{v:.7,to:28});noise(t,.6,{v:.5,f:420});break;
+ case'land':noise(t,.22,{v:.45,f:300});tone(90,t,.18,{v:.3,to:50});break;
+ case'swoosh':noise(t,.28,{v:.35,type:'bandpass',f:500,to:3500,q:2});break;
+ case'jump':noise(t,.22,{v:.25,type:'bandpass',f:700,to:2500,q:2});tone(300,t,.18,{type:'triangle',v:.08,to:700});break;
+ case'pop':tone(600,t,.12,{type:'square',v:.08,to:1300});break;
+ case'spark':[1318,1568,2093,2637].forEach((f,i)=>tone(f,t+i*.06,.35,{type:'triangle',v:.1}));break;
+ case'crumbs':for(let i=0;i<6;i++)noise(t+i*.05+Math.random()*.03,.04,{v:.25,type:'highpass',f:3000});break;
+ case'splat':noise(t,.3,{v:.5,f:700});tone(320,t,.3,{v:.35,to:70});break;
+ case'power':{const d=2.4,os=ac.createOscillator(),g=ac.createGain(),fl=ac.createBiquadFilter(),lf=ac.createOscillator(),lg=ac.createGain();os.type='sawtooth';os.frequency.setValueAtTime(110,t);os.frequency.exponentialRampToValueAtTime(880,t+d);fl.type='lowpass';fl.frequency.value=1600;lf.frequency.value=14;lg.gain.value=.08;lf.connect(lg).connect(g.gain);g.gain.setValueAtTime(.0008,t);g.gain.exponentialRampToValueAtTime(.14,t+d*.9);g.gain.exponentialRampToValueAtTime(.0008,t+d);os.connect(fl).connect(g).connect(fG);os.start(t);lf.start(t);os.stop(t+d);lf.stop(t+d);break}
+ case'flash':[1046,1568,2093,3136].forEach((f,i)=>tone(f,t+i*.02,1.3,{v:.07}));tone(60,t,1,{v:.5,to:30});break;
+ case'talk':{const b=VOICE[o]||500;for(let i=0;i<3;i++)tone(b*(1+(Math.random()-.5)*.3),t+i*.07,.05,{type:'square',v:.05});break}
+ case'title':[0,4,7,12].forEach(s=>tone(392*2**(s/12),t,.6,{type:'triangle',v:.08}));noise(t,.3,{v:.2,type:'highpass',f:6000});break;
+ case'fanfare':[0,4,7,12].forEach((s,i)=>tone(523*2**(s/12),t+i*.13,i==3?1.4:.25,{type:'square',v:.06,lp:3000}));[0,4,7].forEach(s=>tone(262*2**(s/12),t+.52,1.4,{type:'triangle',v:.1}));break}}
+const FXS={hit:'hit',clash:'clash',blast:'blast',dust:'land',crumbs:'crumbs',pop:'pop',spark:'spark',arc:'swoosh',throw:'swoosh',speed:'swoosh',splat:'splat',aura:'power',flash:'flash'};
+const EV=[];S.forEach((s,i)=>{const o=ST[i];EV.push([o+.1,'title']);
+ for(const e of s.fx){if(FXS[e[1]])EV.push([o+e[0],FXS[e[1]]]);if(e[1]=='shake'&&e[4].a>=14)EV.push([o+e[0],'boom'])}
+ for(const x of s.say)EV.push([o+x[0],'talk',x[2]]);
+ for(const id in s.A){const kf=s.A[id];for(let j=1;j<kf.length;j++){const p=kf[j][3],q=kf[j-1][3];if((p=='jump'||p=='flykick')&&q!=p)EV.push([o+Math.max(0,kf[j-1][0]),'jump']);if((q=='jump'||q=='hurt')&&p=='crouch')EV.push([o+kf[j][0],'land'])}}});
+EV.push([ST[5]+15.4,'fanfare']);EV.sort((a,b)=>a[0]-b[0]);
+function sounds(t0,t1){if(t1-t0>.5||t1<t0)return;for(const e of EV){if(e[0]>t1)break;if(e[0]>t0)snd(e[1],e[2])}}
+// 배경음악: 화음 진행 + 베이스/아르페지오/드럼 패턴 (16분음표 16칸 = 한 마디)
+const TR={
+ day:{bpm:116,root:60,ch:[[0,0],[9,1],[5,0],[7,0]],b:'x..x..x.x..x..o.',a:'0.2.1.2.3.2.1.2.',k:'x.......x.......',s:'....x.......x...',h:'x.x.x.x.x.x.x.x.',lead:'square'},
+ attack:{bpm:138,root:57,ch:[[0,1],[0,1],[5,0],[7,0]],b:'x.x.x.x.x.x.x.x.',a:'3...2...1..0.1..',k:'x...x...x...x...',s:'....x.......x..x',h:'..x...x...x...x.',lead:'sawtooth'},
+ sad:{bpm:72,root:57,ch:[[0,1],[5,0],[3,0],[7,1]],b:'x.......x.......',a:'0...1...2...1...',k:'',s:'',h:'',lead:'triangle'},
+ dojo:{bpm:96,root:62,ch:[[0,1],[10,0],[8,0],[10,0]],b:'x.....x...x.....',a:'0..1..2.3..2..1.',k:'x.....x...x.....',s:'........x.......',h:'',lead:'triangle'},
+ minion:{bpm:146,root:52,ch:[[0,1],[3,0],[5,0],[3,0]],b:'x.xxx.x.x.xxx.x.',a:'0.0.3.0.2.0.1.0.',k:'x.x...x.x.x...x.',s:'....x.......x...',h:'xxxxxxxxxxxxxxxx',lead:'square'},
+ tense:{bpm:100,root:50,ch:[[0,1],[1,0],[0,1],[1,0]],b:'x.....x.........',a:'3.......2.......',k:'x.......x.......',s:'',h:'....x.......x...',lead:'sawtooth'},
+ boss:{bpm:156,root:50,ch:[[0,1],[10,0],[8,0],[7,0]],b:'x.xx.xx.x.xx.xx.',a:'3.2.1.2.3.2.4.2.',k:'x..x..x.x..x..x.',s:'....x.......x.xx',h:'x.x.x.x.x.x.x.x.',lead:'sawtooth'},
+ hero:{bpm:160,root:50,ch:[[0,0],[5,0],[10,0],[7,0]],b:'x.xx.xx.x.xx.xx.',a:'0.1.2.3.4.3.2.1.',k:'x.x.x.x.x.x.x.x.',s:'....x.......x...',h:'xxxxxxxxxxxxxxxx',lead:'square'},
+ mystery:{bpm:80,root:57,ch:[[0,1],[1,0],[0,1],[6,0]],b:'',a:'0..2..1..3......',k:'x...............',s:'',h:'',lead:'triangle'}};
+const SEC=[[[0,'day'],[9.8,null],[10.6,'tense']],[[0,'attack'],[15.1,'sad']],[[0,'sad'],[6.4,'dojo']],[[0,'minion']],
+ [[0,'tense'],[7.4,'boss'],[14.6,'sad'],[18,'hero'],[23.7,null],[25.2,'sad'],[29.6,'day']],[[0,'day'],[13,'mystery'],[15.4,null]]];
+let mKey='',mStep=0,mNext=0;
+function music(si,lt){if(!ac||!playing){mKey='';return}let tk=null;for(const [a,k] of SEC[si])if(lt>=a)tk=k;const key=si+':'+tk;
+ if(key!==mKey){mKey=key;mStep=0;mNext=ac.currentTime+.05}if(!tk)return;const tr=TR[tk],st=60/tr.bpm/4;
+ while(mNext<ac.currentTime+.2){const pos=mStep%16,[cr,mi]=tr.ch[Math.floor(mStep/16)%tr.ch.length],tn=[0,mi?3:4,7,12,mi?15:16],hz=s=>440*2**((tr.root+cr+s-69)/12),t=mNext;
+  const b=tr.b[pos];if(b=='x'||b=='o')tone(hz(b=='o'?-12:-24),t,st*1.8,{type:'triangle',v:.55,dest:mG});
+  const a=tr.a[pos];if(a&&a!='.')tone(hz(tn[+a]),t,st*(tr.bpm<90?3:1.6),{type:tr.lead,v:tr.lead=='triangle'?.3:.12,lp:2400,dest:mG});
+  if(tr.k[pos]=='x')tone(130,t,.16,{v:.8,to:40,dest:mG});
+  if(tr.s[pos]=='x'){noise(t,.13,{v:.45,type:'bandpass',f:1800,q:.8,dest:mG});tone(210,t,.08,{v:.2,dest:mG})}
+  if(tr.h[pos]=='x')noise(t,.04,{v:.18,type:'highpass',f:7000,dest:mG});
+  mStep++;mNext+=st}}
 
 /* ---------- UI ---------- */
 const $=id=>document.getElementById(id),seek=$('seek'),subN=$('sub').querySelector('b'),subT=$('sub').querySelector('span'),poster=$('poster');
@@ -236,18 +285,20 @@ $('eps').innerHTML=S.map((s,i)=>`<li><button data-i="${i}"><small>제${i+1}화 �
 const epBtns=[...document.querySelectorAll('#eps button')];
 function fit(){const r=cv.getBoundingClientRect(),dpr=Math.min(2,devicePixelRatio||1);cv.width=Math.round(r.width*dpr);cv.height=Math.round(r.height*dpr);ctx.setTransform(cv.width/W,0,0,cv.height/H,0,0)}
 const ro=new ResizeObserver(fit);ro.observe(cv);
-function setPlay(v){playing=v;$('play').textContent=v?'❚❚ 정지':'▶ 재생';if(v){poster.hidden=true;try{ac=ac||new (window.AudioContext||window.webkitAudioContext)();ac.resume()}catch(e){}}}
+function setPlay(v){playing=v;$('play').textContent=v?'❚❚ 정지':'▶ 재생';if(v){poster.hidden=true;try{initAudio();ac.resume()}catch(e){}}}
 function go(t){T=cl(t,0,total);poster.hidden=true}
 $('play').onclick=()=>{if(T>=total-.01)T=0;setPlay(!playing)};
 poster.onclick=()=>{T=0;setPlay(true)};
 seek.oninput=()=>go(+seek.value);
 epBtns.forEach(b=>b.onclick=()=>{go(ST[+b.dataset.i]);setPlay(true)});
 const SPD=[1,1.5,.5];$('spd').onclick=e=>{speed=SPD[(SPD.indexOf(speed)+1)%3];e.target.textContent=speed+'배속'};
-$('mute').onclick=e=>{muted=!muted;e.target.textContent=muted?'소리 끔':'소리 켬';e.target.setAttribute('aria-pressed',muted)};
+const tog=(id,lbl,get,set)=>{$(id).onclick=e=>{set(!get());const on=get();e.currentTarget.textContent=lbl+(on?' 켬':' 끔');e.currentTarget.setAttribute('aria-pressed',on);if(ac){mG.gain.value=musOn?.2:0;fG.gain.value=sfxOn?.9:0}}};
+tog('mus','♪ 음악',()=>musOn,v=>musOn=v);tog('sfx','효과음',()=>sfxOn,v=>sfxOn=v);
 addEventListener('keydown',e=>{if(e.target.tagName=='INPUT'&&e.key!=' ')return;if(e.key==' '){e.preventDefault();$('play').click()}if(e.key=='ArrowRight')go(T+5);if(e.key=='ArrowLeft')go(T-5)});
 let last=performance.now(),started=false;
 function loop(now){const dt=Math.min(.1,(now-last)/1000);last=now;
  if(playing){const t0=T;T+=dt*speed;if(T>=total){T=total;setPlay(false)}sounds(t0,T)}
+ {const si=sceneAt(T);music(si,T-ST[si])}
  if(!started&&poster.hidden===false)render(ST[4]+22.95);else{started=true;render(T)}
  seek.value=T;$('time').textContent=`${fmt(T)} / ${fmt(total)}`;requestAnimationFrame(loop)}
 fit();requestAnimationFrame(loop);
