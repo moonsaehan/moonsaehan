@@ -1,0 +1,667 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>태양이 사라진다면</title>
+<meta name="claude:search" content="세로 9:16 우주 다큐 모션그래픽 쇼츠 '태양이 갑자기 사라진다면?'. 캔버스로 직접 그린 태양, 지구, 달, 목성이 8분 20초의 시차, 궤도 이탈, 얼어붙는 지구, 심해 생명을 차례로 보여 준다. 재생·탐색, 소리별 켜기, 내레이션 MP3 불러오기, 자막과 SRT, MP4 영상 내보내기를 제공한다. 과학 설명 애니메이션, 유튜브 쇼츠 제작기.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@500&family=Noto+Sans+KR:wght@400;700&family=Noto+Serif+KR:wght@900&display=swap" rel="stylesheet">
+<style>
+/* VOICE  occasion: hushed, grand science documentary
+   IDEA   a cinema monitor in a dark edit suite: the film is the page, the deck sits quietly beside it
+   PICTURE the 9:16 film itself, drawn live on one canvas
+   COLOUR space black #03040A, nebula navy #1B2440, saturn sand #E3C9A0, starlight blue #7FB7FF, white
+   TYPE   Noto Serif KR 900 / Noto Sans KR / IBM Plex Mono for times
+   LAYOUT film left at full height, controls column right; on phones film on top, controls below */
+:root{color-scheme:dark;--bg:#03040A;--ink:#E9EDF7;--mute:#9AA6C2;--line:#1B2440;--panel:#080B16;--sand:#E3C9A0;--blue:#7FB7FF}
+*{box-sizing:border-box;min-width:0}
+[hidden]{display:none!important}
+html,body{margin:0;height:100%;background:var(--bg);color:var(--ink)}
+body{font:15px/1.5 "Noto Sans KR",sans-serif;overflow-x:clip}
+.app{display:grid;grid-template-columns:auto minmax(0,340px);gap:22px;justify-content:center;align-items:start;padding:16px}
+.stage{position:relative;height:calc(100vh - 32px);max-height:1200px;aspect-ratio:9/16;max-width:100%}
+#cv{width:100%;height:100%;display:block;border-radius:12px;outline:1px solid var(--line);background:#03040A}
+#cover{position:absolute;inset:0;display:grid;place-items:center;color:var(--mute);font-size:14px}
+.deck{display:grid;gap:14px}
+h1{font:900 26px/1.2 "Noto Serif KR",serif;margin:0;letter-spacing:-.02em}
+.row{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+button,.file{min-height:44px;padding:0 16px;border-radius:22px;border:1px solid #2A365C;background:#0E1428;color:var(--ink);font:500 15px "Noto Sans KR",sans-serif;cursor:pointer;display:inline-flex;align-items:center}
+button:hover,.file:hover{border-color:var(--blue)}
+button:focus-visible,.file:focus-within,input:focus-visible,textarea:focus-visible{outline:2px solid var(--blue);outline-offset:2px}
+#play{background:var(--sand);color:#1a1408;border-color:var(--sand);font-weight:700;min-width:104px;justify-content:center}
+#export{background:#11204A;border-color:var(--blue)}
+.file input{position:absolute;opacity:0;width:1px;height:1px}
+input[type=range]{width:100%;accent-color:var(--sand);height:28px}
+#time{font:500 14px "IBM Plex Mono",monospace;color:var(--mute);white-space:nowrap}
+.panel{background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:14px;display:grid;gap:10px}
+.panel b{font-size:13px;color:var(--mute);font-weight:400}
+label.tg{display:flex;gap:10px;align-items:center;min-height:32px;cursor:pointer}
+label.tg input{width:18px;height:18px;accent-color:var(--blue)}
+#narrname{font:500 13px "IBM Plex Mono",monospace;color:var(--sand);overflow-wrap:anywhere}
+textarea{width:100%;min-height:120px;background:#050812;color:var(--ink);border:1px solid #2A365C;border-radius:10px;padding:10px;font:16px/1.5 "Noto Sans KR",sans-serif;resize:vertical}
+details summary{cursor:pointer;color:var(--mute);font-size:14px;min-height:32px;display:flex;align-items:center}
+#status{min-height:22px;color:var(--sand);font-size:14px}
+.small{font-size:13px;color:var(--mute);margin:0}
+body.rec .deck button:not(#dlv),body.rec .deck input{pointer-events:none;opacity:.5}
+@media (max-width:760px){.app{grid-template-columns:1fr}.stage{height:auto;width:min(100%,calc((100svh - 40px) * 9 / 16));margin:0 auto}}
+</style>
+</head>
+<body>
+<div class="app">
+  <div class="stage"><canvas id="cv" width="540" height="960" aria-label="태양이 사라진다면 영상"></canvas><div id="cover">글꼴을 불러오는 중…</div></div>
+  <div class="deck">
+    <h1>태양이 갑자기 사라진다면?</h1>
+    <div class="row"><button id="play">재생</button><button id="restart">처음으로</button><span id="time">0:00 / 1:00</span></div>
+    <input type="range" id="seek" min="0" max="1000" value="0" aria-label="타임라인">
+    <div class="panel">
+      <b>내레이션</b>
+      <label class="file">MP3 불러오기<input type="file" id="mp3" accept="audio/mpeg,audio/mp3,audio/*"></label>
+      <span id="narrname">불러온 파일 없음 · 60초 기준으로 재생</span>
+    </div>
+    <div class="panel">
+      <b>소리</b>
+      <label class="tg"><input type="checkbox" id="m-narr" checked disabled>내레이션</label>
+      <label class="tg"><input type="checkbox" id="m-music" checked>배경음악</label>
+      <label class="tg"><input type="checkbox" id="m-sfx" checked>효과음</label>
+    </div>
+    <div class="panel">
+      <b>자막</b>
+      <label class="tg"><input type="checkbox" id="m-caps" checked>화면 자막 표시</label>
+      <div class="row"><button id="srtout">SRT 받기</button><label class="file">SRT 불러오기<input type="file" id="srtin" accept=".srt,text/plain"></label></div>
+      <details><summary>대본 붙여넣기</summary>
+        <p class="small">녹음한 문장을 한 줄에 하나씩 넣으면 글자 수에 비례해 시간을 나눠요. 정확한 시간은 SRT를 불러오세요.</p>
+        <textarea id="script" aria-label="대본"></textarea>
+        <button id="applyScript">자막에 적용</button>
+      </details>
+    </div>
+    <div class="row"><button id="export">영상 내보내기</button><button id="dlv" hidden>영상 다운로드</button></div>
+    <p id="status" role="status"></p>
+    <p class="small">내보내기는 영상을 실제 시간으로 한 번 재생하며 1080×1920, 30fps로 녹화해요. 크롬에서는 MP4, MP4 녹화가 안 되는 브라우저는 WebM으로 표시해 저장해요.</p>
+  </div>
+</div>
+<script>
+{
+const W = 1080, H = 1920;
+const C = {space:'#03040A', navy:'#1B2440', sand:'#E3C9A0', blue:'#7FB7FF', white:'#FFFFFF'};
+const F = {title:'"Noto Serif KR", serif', mono:'"IBM Plex Mono", monospace', sans:'"Noto Sans KR", sans-serif'};
+
+// ---------- 유틸 ----------
+const clamp = (v, a = 0, b = 1) => Math.min(b, Math.max(a, v));
+const ease = t => 1 - (1 - clamp(t)) ** 3;
+const easeIO = t => { t = clamp(t); return t < .5 ? 4 * t ** 3 : 1 - (-2 * t + 2) ** 3 / 2; };
+const seeded = s => () => (s = s * 16807 % 2147483647) / 2147483647;
+
+// 어절 단위 줄바꿈: 띄어쓰기로 나눈 뒤 measureText로 폭을 재서 줄을 만든다
+function wrapWords(ctx, text, maxW) {
+  const out = [];
+  for (const para of text.split('\n')) {
+    let line = '';
+    for (const w of para.split(' ')) {
+      const test = line ? line + ' ' + w : w;
+      if (ctx.measureText(test).width > maxW && line) { out.push(line); line = w; } else line = test;
+    }
+    out.push(line);
+  }
+  return out;
+}
+function textBlock(ctx, text, x, y, maxW, size, lh, align = 'center') {
+  ctx.textAlign = align; ctx.textBaseline = 'middle';
+  const lines = wrapWords(ctx, text, maxW);
+  lines.forEach((l, i) => ctx.fillText(l, x, y + (i - (lines.length - 1) / 2) * size * lh));
+  return lines.length;
+}
+
+// ---------- 캐시: 별, 성운 ----------
+function makeLayer(draw) { const c = document.createElement('canvas'); c.width = W; c.height = H * 1.4; draw(c.getContext('2d'), c); return c; }
+const nebula = makeLayer((g, c) => {
+  const r = seeded(11);
+  for (let i = 0; i < 14; i++) {
+    const x = r() * W, y = r() * c.height, rad = 260 + r() * 420;
+    const col = i % 3 === 0 ? '127,183,255' : i % 3 === 1 ? '27,36,64' : '120,90,160';
+    const gr = g.createRadialGradient(x, y, 0, x, y, rad);
+    gr.addColorStop(0, `rgba(${col},${i % 3 === 1 ? .55 : .07})`); gr.addColorStop(1, `rgba(${col},0)`);
+    g.fillStyle = gr; g.fillRect(0, 0, W, c.height);
+  }
+});
+const starLayers = [0, 1, 2].map(k => makeLayer((g, c) => {
+  const r = seeded(101 + k * 7), n = [520, 220, 70][k];
+  for (let i = 0; i < n; i++) {
+    const x = r() * W, y = r() * c.height, s = [0.7, 1.3, 2.2][k] * (0.6 + r() * 0.8);
+    g.fillStyle = `rgba(${r() < .25 ? '200,220,255' : '255,255,255'},${0.35 + r() * 0.6})`;
+    g.beginPath(); g.arc(x, y, s, 0, 7); g.fill();
+  }
+}));
+const glints = (() => { const r = seeded(77); return Array.from({length: 9}, () => ({x: r() * W, y: r() * H, s: 10 + r() * 22, ph: r() * 6})); })();
+
+function drawSky(ctx, t, drift = 0) {
+  ctx.fillStyle = C.space; ctx.fillRect(0, 0, W, H);
+  ctx.drawImage(nebula, 0, -((t * 6 + drift * 0.3) % (H * 0.4)));
+  starLayers.forEach((L, k) => ctx.drawImage(L, 0, -((t * (4 + k * 6) + drift * (0.4 + k * 0.5)) % (H * 0.4))));
+  for (const g of glints) {
+    const a = 0.35 + 0.65 * Math.max(0, Math.sin(t * 1.3 + g.ph)) ** 6;
+    ctx.save(); ctx.translate(g.x, g.y); ctx.globalAlpha = a; ctx.strokeStyle = '#DDE9FF'; ctx.lineWidth = 1.2;
+    ctx.beginPath(); ctx.moveTo(-g.s, 0); ctx.lineTo(g.s, 0); ctx.moveTo(0, -g.s); ctx.lineTo(0, g.s); ctx.stroke();
+    ctx.fillStyle = '#fff'; ctx.beginPath(); ctx.arc(0, 0, 2.2, 0, 7); ctx.fill(); ctx.restore();
+  }
+}
+
+// ---------- 천체 ----------
+function drawSun(ctx, x, y, r, k = 1) {
+  if (k <= 0) return;
+  ctx.save(); ctx.globalAlpha = k;
+  for (const [rr, a] of [[r * 4, .10], [r * 2.4, .22], [r * 1.5, .45]]) {
+    const g = ctx.createRadialGradient(x, y, r * .8, x, y, rr);
+    g.addColorStop(0, `rgba(255,190,90,${a})`); g.addColorStop(1, 'rgba(255,140,40,0)');
+    ctx.fillStyle = g; ctx.beginPath(); ctx.arc(x, y, rr, 0, 7); ctx.fill();
+  }
+  const g = ctx.createRadialGradient(x - r * .2, y - r * .2, r * .1, x, y, r);
+  g.addColorStop(0, '#FFF6D8'); g.addColorStop(.6, '#FFC861'); g.addColorStop(1, '#F07A22');
+  ctx.fillStyle = g; ctx.beginPath(); ctx.arc(x, y, r, 0, 7); ctx.fill();
+  ctx.restore();
+}
+// 행성 표면 질감(고정 시드, 한 번만 생성)
+function makeTex(kind) {
+  const c = document.createElement('canvas'); c.width = 1024; c.height = 512; const g = c.getContext('2d'), r = seeded(kind.length * 31 + 7);
+  const blob = (x, y, rad, col, n) => { g.fillStyle = col; for (let i = 0; i < n; i++) { const a = r() * 6.28, d = r() * rad; g.beginPath(); g.arc(x + Math.cos(a) * d, y + Math.sin(a) * d * .7, rad * (.25 + r() * .35), 0, 7); g.fill(); } };
+  if (kind === 'earth') {
+    const o = g.createLinearGradient(0, 0, 0, 512); o.addColorStop(0, '#1D4E8F'); o.addColorStop(.5, '#2A6DB5'); o.addColorStop(1, '#1D4E8F');
+    g.fillStyle = o; g.fillRect(0, 0, 1024, 512);
+    for (let k = 0; k < 7; k++) { const x = r() * 1024, y = 130 + r() * 260; blob(x, y, 70 + r() * 90, '#3F7A45', 26); blob(x + 20, y + 10, 50, '#A98F5E', 10); }
+    g.globalAlpha = .42; g.lineCap = 'round'; for (let i = 0; i < 110; i++) { g.strokeStyle = '#F2F6FB'; g.lineWidth = 1.5 + r() * 4; const x = r() * 1024, y = r() * 512; g.beginPath(); g.moveTo(x, y); g.bezierCurveTo(x + 40, y - 20, x + 90, y + 20, x + 140 + r() * 80, y + (r() - .5) * 30); g.stroke(); }
+    g.globalAlpha = 1; g.fillStyle = '#EEF4FA'; g.fillRect(0, 0, 1024, 26); g.fillRect(0, 486, 1024, 26);
+  } else if (kind === 'moon') {
+    g.fillStyle = '#9C9CA0'; g.fillRect(0, 0, 1024, 512); blob(300, 200, 120, '#7E7E84', 20); blob(700, 300, 100, '#86868B', 16);
+    for (let i = 0; i < 90; i++) { const x = r() * 1024, y = r() * 512, rad = 3 + r() * 16; g.fillStyle = 'rgba(60,60,66,.35)'; g.beginPath(); g.arc(x, y, rad, 0, 7); g.fill(); g.strokeStyle = 'rgba(220,220,225,.35)'; g.lineWidth = 1.5; g.beginPath(); g.arc(x - 1, y - 1, rad, 3.6, 5.6); g.stroke(); }
+  } else {
+    const cols = kind === 'jupiter' ? ['#E9D9BE', '#C9A273', '#E3C9A0', '#A9764E', '#F1E6D2', '#B98A5E'] : ['#C4643C', '#A84F2E', '#D27E58'];
+    let y = 0; while (y < 512) { const h = 14 + r() * 40; g.fillStyle = cols[Math.floor(r() * cols.length)]; g.beginPath(); g.moveTo(0, y);
+      for (let x = 0; x <= 1024; x += 32) g.lineTo(x, y + Math.sin(x * .02 + y) * 4); g.lineTo(1024, y + h); g.lineTo(0, y + h); g.fill(); y += h; }
+    if (kind === 'jupiter') { g.fillStyle = '#B5522F'; g.beginPath(); g.ellipse(620, 330, 46, 24, 0, 0, 7); g.fill(); }
+  }
+  return c;
+}
+const TEX = {earth: makeTex('earth'), moon: makeTex('moon'), jupiter: makeTex('jupiter'), mars: makeTex('mars')};
+// 빛 방향(lx,ly)에서 밝고 반대쪽은 둥근 그림자. lit=0이면 완전히 어둠
+function drawPlanet(ctx, x, y, r, o) {
+  const {tex, lx = -1, ly = -0.3, lit = 1, ice = 0, atmo, spin = 0} = o;
+  ctx.save(); ctx.beginPath(); ctx.arc(x, y, r, 0, 7); ctx.clip();
+  const T = TEX[tex], off = ((spin % 1) + 1) % 1 * 512;  // 자전: 질감을 가로로 흘림
+  ctx.drawImage(T, off, 0, 512, 512, x - r, y - r, r * 2, r * 2);
+  if (off > 0) ctx.drawImage(T, 0, 0, off, 512, x - r + (512 - off) / 512 * r * 2, y - r, off / 512 * r * 2, r * 2);
+  const sph = ctx.createRadialGradient(x, y, r * .55, x, y, r); sph.addColorStop(0, 'rgba(0,0,0,0)'); sph.addColorStop(1, 'rgba(0,0,0,.45)');
+  ctx.fillStyle = sph; ctx.fillRect(x - r, y - r, r * 2, r * 2);
+  if (ice > 0) { // 극지방에서 얼음이 번진다
+    const gi = ctx.createLinearGradient(x, y - r, x, y + r);
+    gi.addColorStop(0, 'rgba(235,245,255,.95)'); gi.addColorStop(clamp(ice * .5), 'rgba(220,235,255,.85)');
+    gi.addColorStop(clamp(ice * .5 + .08), 'rgba(220,235,255,0)'); gi.addColorStop(clamp(1 - ice * .5 - .08), 'rgba(220,235,255,0)');
+    gi.addColorStop(clamp(1 - ice * .5), 'rgba(220,235,255,.85)'); gi.addColorStop(1, 'rgba(235,245,255,.95)');
+    ctx.fillStyle = gi; ctx.fillRect(x - r, y - r, r * 2, r * 2);
+  }
+  const n = Math.hypot(lx, ly), ux = lx / n, uy = ly / n;
+  const sh = ctx.createLinearGradient(x + ux * r, y + uy * r, x - ux * r, y - uy * r);
+  const dark = 1 - lit;
+  sh.addColorStop(0, `rgba(3,4,10,${dark * .97})`); sh.addColorStop(.42, `rgba(3,4,10,${.05 + dark * .9})`);
+  sh.addColorStop(.62, `rgba(3,4,10,${.92})`); sh.addColorStop(1, 'rgba(3,4,10,.97)');
+  ctx.fillStyle = sh; ctx.fillRect(x - r, y - r, r * 2, r * 2);
+  ctx.restore();
+  if (atmo && lit > 0) { ctx.save(); ctx.globalAlpha = lit; ctx.strokeStyle = atmo; ctx.lineWidth = r * .04;
+    ctx.beginPath(); ctx.arc(x, y, r * 1.01, Math.atan2(uy, ux) - 1.5, Math.atan2(uy, ux) + 1.5); ctx.stroke(); ctx.restore(); }
+}
+const EARTH = {tex: 'earth', atmo: 'rgba(127,183,255,.9)'};
+const MOON = {tex: 'moon'};
+const JUP = {tex: 'jupiter'};
+
+// ---------- 라벨, 글자 ----------
+function leader(ctx, x1, y1, x2, y2, name, value, a = 1, side = 1) {
+  ctx.save(); ctx.globalAlpha = a; ctx.strokeStyle = 'rgba(255,255,255,.85)'; ctx.lineWidth = 1.6;
+  ctx.beginPath(); ctx.arc(x1, y1, 5, 0, 7); ctx.stroke();
+  ctx.beginPath(); ctx.moveTo(x1, y1); ctx.lineTo(x2, y2); ctx.lineTo(x2 + side * 46, y2); ctx.stroke();
+  ctx.fillStyle = C.white; ctx.textAlign = side > 0 ? 'left' : 'right'; ctx.textBaseline = 'alphabetic';
+  ctx.font = `400 34px ${F.sans}`; ctx.fillText(name, x2 + side * 58, y2 - 6);
+  ctx.font = `500 34px ${F.mono}`; ctx.fillStyle = C.blue; ctx.fillText(value, x2 + side * 58, y2 + 38);
+  ctx.restore();
+}
+function title(ctx, text, a = 1, y = 420) {
+  ctx.save(); ctx.globalAlpha = a; ctx.fillStyle = C.white; ctx.font = `900 82px ${F.title}`;
+  ctx.shadowColor = 'rgba(0,0,0,.7)'; ctx.shadowBlur = 24;
+  textBlock(ctx, text, W / 2, y, W - 200, 82, 1.22); ctx.restore();
+}
+function kicker(ctx, text, a = 1, y = 320) {
+  ctx.save(); ctx.globalAlpha = a; ctx.fillStyle = C.sand; ctx.font = `500 34px ${F.mono}`; ctx.textAlign = 'center';
+  ctx.fillText(text, W / 2, y); ctx.restore();
+}
+// 자막: 하단 20%와 오른쪽 12%를 피한 영역, 한 줄 16자 안팎·최대 2줄
+function caption(ctx, text) {
+  const box = {x: 70, w: W * 0.88 - 70, y: H * 0.8 - 40};
+  ctx.save(); ctx.font = `700 46px ${F.sans}`;
+  const lines = wrapWords(ctx, text, box.w - 60).slice(0, 2);
+  const h = lines.length * 62 + 34, cx = box.x + box.w / 2;
+  ctx.fillStyle = 'rgba(3,4,10,.62)'; ctx.beginPath(); ctx.roundRect(box.x, box.y - h, box.w, h, 18); ctx.fill();
+  ctx.fillStyle = '#fff'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+  lines.forEach((l, i) => ctx.fillText(l, cx, box.y - h + 17 + 31 + i * 62));
+  ctx.restore();
+}
+
+// ---------- 장면 (p = 장면 안 진행률 0~1, t = 전체 초) ----------
+const S = [];
+// 1. 규모 + 소멸
+S.push((ctx, p, t) => {
+  drawSky(ctx, t);
+  const zoom = 1 + .08 * p, sunK = 1 - ease((p - .72) / .1);
+  ctx.save(); ctx.translate(W / 2, H / 2); ctx.scale(zoom, zoom); ctx.translate(-W / 2, -H / 2);
+  const sx = W / 2, sy = 790, ex = W / 2, ey = 1250;
+  if (sunK > 0) { ctx.save(); ctx.globalAlpha = sunK * .5; ctx.translate(sx, sy); ctx.rotate(t * .05); ctx.strokeStyle = 'rgba(255,210,140,.5)';
+    for (let k = 0; k < 24; k++) { const a = k / 24 * 6.283, L = 300 + 60 * Math.sin(t * 1.3 + k * 2.1); ctx.lineWidth = 1 + (k % 3); ctx.beginPath(); ctx.moveTo(Math.cos(a) * 240, Math.sin(a) * 240); ctx.lineTo(Math.cos(a) * L, Math.sin(a) * L); ctx.stroke(); }
+    ctx.restore(); }
+  drawSun(ctx, sx, sy, 230 * (1 + .015 * Math.sin(t * 2)) * (1 - .25 * ease((p - .72) / .1)), sunK);
+  if (p > .74 && p < .9) { ctx.fillStyle = `rgba(255,236,200,${(1 - (p - .74) / .16) * .5})`; ctx.fillRect(0, 0, W, H); }
+  ctx.setLineDash([6, 10]); ctx.strokeStyle = `rgba(127,183,255,${ease((p - .2) / .2) * .8})`; ctx.lineWidth = 2;
+  ctx.beginPath(); ctx.moveTo(sx, sy + 250); ctx.lineTo(ex, ey - 26); ctx.stroke(); ctx.setLineDash([]);
+  drawPlanet(ctx, ex, ey, 21, {...EARTH, lx: 0, ly: -1, spin: t * .02});
+  ctx.restore();
+  leader(ctx, ex + 16, ey - 6, ex + 90, ey - 60, '지구', '지름 1만 2,742km', ease((p - .15) / .15));
+  leader(ctx, sx - 200, sy + 110, sx - 230, sy + 250, '태양', '지름 109배', ease((p - .3) / .15) * sunK, -1);
+  ctx.save(); ctx.globalAlpha = ease((p - .25) / .15); ctx.font = `500 38px ${F.mono}`; ctx.fillStyle = C.blue; ctx.textAlign = 'left';
+  ctx.fillText('1억 4,960만 km', W / 2 + 24, 1080); ctx.restore();
+  kicker(ctx, '00:00:00', ease((p - .7) / .1));
+  title(ctx, '만약 태양이 지금 사라진다면?', ease(p / .15));
+});
+// 2. 8분 20초 지연
+S.push((ctx, p, t) => {
+  drawSky(ctx, t, 40);
+  const ex = W / 2, ey = 1090, top = 560;
+  const front = top + (ey - top) * easeIO(p / .78);
+  // 마지막 햇빛 띠: 앞쪽은 빛, 뒤는 어둠
+  const g = ctx.createLinearGradient(0, front - 420, 0, front);
+  g.addColorStop(0, 'rgba(255,200,110,0)'); g.addColorStop(1, 'rgba(255,200,110,.28)');
+  if (p < .8) { ctx.fillStyle = g; ctx.fillRect(0, front - 420, W, 420); }
+  ctx.strokeStyle = 'rgba(255,214,150,.9)'; ctx.lineWidth = 3; ctx.beginPath(); ctx.moveTo(60, front); ctx.lineTo(W - 60, front); ctx.stroke();
+  // 같은 속도의 중력 변화 고리
+  ctx.strokeStyle = 'rgba(127,183,255,.55)'; ctx.lineWidth = 2; ctx.setLineDash([4, 8]);
+  ctx.beginPath(); ctx.arc(W / 2, top - 200, front - top + 200, .9, Math.PI - .9); ctx.stroke(); ctx.setLineDash([]);
+  const lit = 1 - ease((p - .78) / .06);
+  drawPlanet(ctx, ex, ey, 200, {...EARTH, lx: 0, ly: -1, lit, spin: t * .01});
+  drawPlanet(ctx, ex + 300, ey - 230, 52, {...MOON, lx: 0, ly: -1, lit: 1 - ease((p - .82) / .05)});
+  const sec = Math.round(500 * clamp(p / .8));
+  ctx.save(); ctx.font = `500 120px ${F.mono}`; ctx.fillStyle = C.white; ctx.textAlign = 'center';
+  ctx.fillText(`${String(Math.floor(sec / 60)).padStart(2, '0')}:${String(sec % 60).padStart(2, '0')}`, W / 2, 460); ctx.restore();
+  leader(ctx, 130, front, 180, front - 90, '마지막 햇빛', '초속 30만 km', p < .8 ? 1 : 0);
+  leader(ctx, ex + 260, ey - 250, ex + 200, ey - 400, '달', '햇빛을 반사', ease((p - .55) / .1), -1);
+  kicker(ctx, '빛과 중력이 함께 오는 중', 1, 300);
+  ctx.font = `500 28px ${F.mono}`; ctx.fillStyle = 'rgba(255,255,255,.5)'; ctx.textAlign = 'center'; ctx.fillText('실제 8분 20초를 압축', W / 2, 515);
+});
+// 3. 궤도 이탈
+S.push((ctx, p, t) => {
+  drawSky(ctx, t, 90);
+  const cx = W / 2, cy = 930, R = 280, RJ = 410;
+  ctx.setLineDash([3, 10]); ctx.lineWidth = 1.6;
+  ctx.strokeStyle = 'rgba(255,255,255,.35)'; ctx.beginPath(); ctx.ellipse(cx, cy, R, R * .9, 0, 0, 7); ctx.stroke();
+  ctx.strokeStyle = 'rgba(227,201,160,.35)'; ctx.beginPath(); ctx.ellipse(cx, cy, RJ, RJ * .9, 0, 0, 7); ctx.stroke();
+  ctx.setLineDash([]);
+  ctx.fillStyle = 'rgba(255,255,255,.4)'; ctx.font = `500 28px ${F.mono}`; ctx.textAlign = 'center'; ctx.fillText('태양이 있던 자리', cx, cy + 10);
+  ctx.strokeStyle = 'rgba(255,255,255,.3)'; ctx.beginPath(); ctx.arc(cx, cy - 26, 10, 0, 7); ctx.stroke();
+  // 지구: 원궤도 → 접선으로 일직선
+  const a0 = 2.3, cut = .25;
+  let ex, ey;
+  if (p < cut) { const a = a0 + p * 1.2; ex = cx + Math.cos(a) * R; ey = cy + Math.sin(a) * R * .9; }
+  else { const a = a0 + cut * 1.2, d = (p - cut) * 700; ex = cx + Math.cos(a) * R - Math.sin(a) * d; ey = cy + Math.sin(a) * R * .9 + Math.cos(a) * d * .9; }
+  const ac = a0 + cut * 1.2, bx = cx + Math.cos(ac) * R, by = cy + Math.sin(ac) * R * .9;
+  ctx.setLineDash([10, 8]); ctx.strokeStyle = `rgba(127,183,255,${ease((p - cut) / .1)})`; ctx.lineWidth = 3;
+  ctx.beginPath(); ctx.moveTo(bx, by); ctx.lineTo(ex, ey); ctx.stroke(); ctx.setLineDash([]);
+  drawPlanet(ctx, ex, ey, 34, {...EARTH, lit: 0.12, lx: cx - ex, ly: cy - ey, spin: t * .02});
+  const ja = .05 + p * .15, jx = cx + Math.cos(ja) * RJ, jy = cy + Math.sin(ja) * RJ * .9;
+  drawPlanet(ctx, jx, jy, 58, {...JUP, lx: cx - jx, ly: cy - jy, lit: 1, spin: t * .03});
+  leader(ctx, bx, by, bx + 60, by + 170, '궤도 이탈', '초속 29.8km 직진', ease((p - .3) / .12));
+  leader(ctx, jx - 20, jy - 56, jx - 90, jy - 230, '목성', '약 1시간 더 빛남', ease((p - .55) / .12), -1);
+  kicker(ctx, '붙잡던 중력이 사라지면', 1, 300);
+  title(ctx, '지구는 일직선으로 떠난다', ease(p / .12), 400);
+});
+// 4. 얼어붙는 지구
+S.push((ctx, p, t) => {
+  drawSky(ctx, t, 140);
+  const ice = ease(p / .9);
+  drawPlanet(ctx, W / 2, 740, 240, {...EARTH, lit: .35, lx: -1, ly: -.6, ice, spin: t * .01});
+  if (p > .3) { const rc = seeded(31); ctx.save(); ctx.beginPath(); ctx.arc(W / 2, 740, 240, 0, 7); ctx.clip();
+    ctx.strokeStyle = 'rgba(235,245,255,.7)'; ctx.lineWidth = 2;
+    for (let k = 0; k < 9; k++) { const grow = ease((p - .3 - k * .05) / .2); if (grow <= 0) continue; let x = W / 2 + (rc() - .5) * 420, y = 560 + rc() * 360;
+      ctx.beginPath(); ctx.moveTo(x, y); for (let j = 0; j < 6 * grow; j++) { x += (rc() - .5) * 70; y += (rc() - .3) * 40; ctx.lineTo(x, y); } ctx.stroke(); }
+    ctx.restore(); }
+  // 온도 눈금
+  const x0 = 150, x1 = W - 150, y = 1250, tmin = -80, tmax = 20;
+  const tx = v => x0 + (v - tmin) / (tmax - tmin) * (x1 - x0);
+  ctx.strokeStyle = 'rgba(255,255,255,.5)'; ctx.lineWidth = 2; ctx.beginPath(); ctx.moveTo(x0, y); ctx.lineTo(x1, y); ctx.stroke();
+  const temp = p < .45 ? 15 + (-18 - 15) * ease(p / .4) : -18 + (-73 + 18) * ease((p - .5) / .4);
+  const gr = ctx.createLinearGradient(x0, 0, x1, 0); gr.addColorStop(0, '#7FB7FF'); gr.addColorStop(1, '#FFB86B');
+  ctx.strokeStyle = gr; ctx.lineWidth = 10; ctx.lineCap = 'round'; ctx.beginPath(); ctx.moveTo(tx(temp), y); ctx.lineTo(tx(15), y); ctx.stroke(); ctx.lineCap = 'butt';
+  for (const [v, l, a] of [[15, '지금', 1], [-18, '1주 뒤', ease((p - .3) / .1)], [-73, '1년 뒤', ease((p - .75) / .1)]]) {
+    ctx.save(); ctx.globalAlpha = a; ctx.fillStyle = '#fff'; ctx.beginPath(); ctx.arc(tx(v), y, 7, 0, 7); ctx.fill();
+    ctx.textAlign = 'center'; ctx.font = `500 32px ${F.mono}`; ctx.fillText(`${v}°C`, tx(v), y + 56);
+    ctx.font = `400 30px ${F.sans}`; ctx.fillStyle = C.sand; ctx.fillText(l, tx(v), y - 30); ctx.restore();
+  }
+  ctx.save(); ctx.font = `500 150px ${F.mono}`; ctx.fillStyle = '#CFE3FF'; ctx.textAlign = 'center'; ctx.fillText(`${Math.round(temp)}°C`, W / 2, 1150); ctx.restore();
+  ctx.font = `400 28px ${F.sans}`; ctx.fillStyle = 'rgba(255,255,255,.6)'; ctx.textAlign = 'center'; ctx.fillText('지표 평균 기온 · 과학자 추정치', W / 2, 1040);
+  kicker(ctx, '빛이 끊긴 뒤', 1, 300);
+  title(ctx, '지구가 얼어붙는다', ease(p / .12), 400);
+});
+// 5. 심해의 생명 → 경이로운 마무리
+S.push((ctx, p, t) => {
+  const pull = ease((p - .55) / .2);
+  // 바다 단면
+  drawSky(ctx, t, 160);
+  const sea = ctx.createLinearGradient(0, 700, 0, H);
+  sea.addColorStop(0, '#12284A'); sea.addColorStop(1, '#03040A');
+  ctx.fillStyle = sea; ctx.fillRect(0, 700, W, H - 700);
+  const ig = ctx.createLinearGradient(0, 560, 0, 700); ig.addColorStop(0, '#EAF3FF'); ig.addColorStop(1, '#9FC2EA');
+  ctx.fillStyle = ig; ctx.fillRect(0, 560, W, 140);
+  const rr = seeded(9); ctx.strokeStyle = 'rgba(90,120,160,.55)'; ctx.lineWidth = 2;
+  for (let i = 0; i < 18; i++) { const x = rr() * W, yy = 575 + rr() * 110; ctx.beginPath(); ctx.moveTo(x, yy); ctx.lineTo(x + 50 + rr() * 60, yy + 24 * (rr() - .5)); ctx.stroke(); }
+  leader(ctx, 200, 690, 250, 800, '두꺼운 얼음', '바다의 뚜껑', ease(p / .15));
+  // 열수구
+  const vx = W / 2, vy = 1150;
+  ctx.fillStyle = '#1A1C24'; ctx.beginPath(); ctx.moveTo(vx - 130, 1360); ctx.lineTo(vx - 34, vy); ctx.lineTo(vx + 34, vy); ctx.lineTo(vx + 140, 1360); ctx.fill();
+  ctx.fillStyle = '#0B0D14'; ctx.fillRect(0, 1350, W, 30);
+  for (let i = 0; i < 6; i++) {
+    const k = (t * .25 + i / 6) % 1, y = vy - k * 380, r = 40 + k * 140;
+    const g = ctx.createRadialGradient(vx + Math.sin(i + t) * 30, y, 0, vx, y, r);
+    g.addColorStop(0, `rgba(255,140,60,${.35 * (1 - k)})`); g.addColorStop(1, 'rgba(255,140,60,0)');
+    ctx.fillStyle = g; ctx.beginPath(); ctx.arc(vx, y, r, 0, 7); ctx.fill();
+  }
+  const rm = seeded(21);
+  for (let i = 0; i < 60; i++) { const a = rm() * 6.28, d = 90 + rm() * 260; ctx.fillStyle = `rgba(127,183,255,${.4 + .5 * Math.sin(t * 2 + i) ** 2})`;
+    ctx.beginPath(); ctx.arc(vx + Math.cos(a + t * .1) * d * .9, vy - 120 + Math.sin(a) * d * .45, 3 + rm() * 3, 0, 7); ctx.fill(); }
+  leader(ctx, vx - 40, vy + 20, vx - 170, vy + 120, '열수구 미생물', '지구 내부 열로 삶', ease((p - .15) / .15), -1);
+  // 끝: 카메라가 빠지며 별 사이를 떠도는 어두운 지구
+  if (pull > 0) {
+    ctx.save(); ctx.globalAlpha = pull; drawSky(ctx, t, 200); drawPlanet(ctx, W / 2, 820, 170 - 50 * pull, {...EARTH, lit: .1, ice: 1, spin: t * .01}); ctx.restore();
+    ctx.save(); ctx.globalAlpha = pull; ctx.fillStyle = '#fff'; ctx.font = `900 68px ${F.title}`;
+    textBlock(ctx, '우리는 매일 8분 20초 전의 햇빛 속에 산다', W / 2, 1150, W - 220, 68, 1.3); ctx.restore();
+  }
+  kicker(ctx, '그래도 끝은 아니다', 1 - pull, 300);
+  title(ctx, '얼음 아래, 살아남는 생명', ease(p / .12) * (1 - pull), 400);
+});
+
+// ---------- 타임라인 ----------
+const PLAN = [
+  {share: .14, caps: [[0, '지구에서 1억 5천만 km, 태양이 지금 사라진다면'], [.7, '그 순간, 지구에선 아무 일도 일어나지 않습니다']]},
+  {share: .22, caps: [[0, '빛도 중력도 지구까지 오는 데 8분 20초'], [.78, '8분 20초, 하늘이 꺼지고 달도 사라집니다']]},
+  {share: .20, caps: [[0, '중력이 끊기는 순간, 지구는 궤도를 벗어나 곧장 날아갑니다'], [.55, '목성은 반사광이 늦게 도착해 한동안 더 보입니다']]},
+  {share: .22, caps: [[0, '일주일 만에 평균 기온은 영하 18도 아래로'], [.5, '1년 뒤엔 영하 73도, 바다 표면도 얼어붙습니다']]},
+  {share: .22, caps: [[0, '깊은 바닷속 미생물은 지구 내부의 열로 버팁니다'], [.6, '지금 이 햇빛도, 8분 20초 전에 출발한 빛입니다']]},
+];
+let D = 60;                 // 전체 길이(초): 내레이션을 불러오면 그 실제 길이
+let CAPS = [];              // {s, e, text}
+let capMode = 'draft';      // draft | script | srt
+let scriptLines = null;
+
+function layout() {
+  let acc = 0;
+  PLAN.forEach(s => { s.t0 = acc; acc += s.share * D; s.t1 = acc; });
+  if (capMode === 'draft') buildDraftCaps();
+  else if (capMode === 'script') buildScriptCaps(scriptLines);
+}
+const T = (i, p) => PLAN[i].t0 + p * (PLAN[i].t1 - PLAN[i].t0);
+function buildDraftCaps() {
+  CAPS = [];
+  PLAN.forEach((s, i) => s.caps.forEach(([p, text], k) => {
+    const e = k + 1 < s.caps.length ? s.caps[k + 1][0] : 1;
+    const a = T(i, p), z = T(i, e), pad = Math.min(.15, (z - a) * .08);
+    CAPS.push({s: a + pad, e: z - pad, text});
+  }));
+}
+// 대본 줄을 어절 단위로 32자 안팎씩 나누고, 글자 수에 비례해 전체 길이에 배분
+function chunkLine(line, max = 32) {
+  const out = []; let cur = '';
+  for (const w of line.split(/\s+/).filter(Boolean)) {
+    if ((cur + ' ' + w).trim().length > max && cur) { out.push(cur); cur = w; } else cur = (cur + ' ' + w).trim();
+  }
+  if (cur) out.push(cur); return out;
+}
+function buildScriptCaps(lines) {
+  const chunks = lines.flatMap(l => chunkLine(l));
+  const total = chunks.reduce((a, c) => a + c.replace(/\s/g, '').length + 2, 0);
+  let t = .2; const span = D - .4;
+  CAPS = chunks.map(c => { const d = (c.replace(/\s/g, '').length + 2) / total * span; const r = {s: t, e: t + d - .08, text: c}; t += d; return r; });
+}
+function parseSRT(txt) {
+  const tm = s => { const m = s.trim().match(/(\d+):(\d+):(\d+)[,.](\d+)/); return m ? +m[1] * 3600 + +m[2] * 60 + +m[3] + +m[4] / 1000 : 0; };
+  return txt.replace(/\r/g, '').split(/\n\n+/).map(b => {
+    const ls = b.trim().split('\n'); const i = ls.findIndex(l => l.includes('-->'));
+    if (i < 0) return null; const [a, z] = ls[i].split('-->');
+    return {s: tm(a), e: tm(z), text: ls.slice(i + 1).join(' ').trim()};
+  }).filter(c => c && c.text);
+}
+function toSRT() {
+  const f = s => { const ms = Math.round(s * 1000), h = Math.floor(ms / 36e5), m = Math.floor(ms / 6e4) % 60, se = Math.floor(ms / 1000) % 60;
+    return `${String(h).padStart(2, '0')}:${String(m).padStart(2, '0')}:${String(se).padStart(2, '0')},${String(ms % 1000).padStart(3, '0')}`; };
+  return CAPS.map((c, i) => `${i + 1}\n${f(c.s)} --> ${f(c.e)}\n${c.text}\n`).join('\n');
+}
+
+// ---------- 프레임 그리기 (시간만으로 결정) ----------
+const cv = document.getElementById('cv');
+const ctx = cv.getContext('2d');
+const off = document.createElement('canvas'); const octx = off.getContext('2d');
+let scale = .5, showCaps = true;
+function setRes(s) { scale = s; cv.width = off.width = Math.round(W * s); cv.height = off.height = Math.round(H * s); }
+
+function sceneAt(t) { for (let i = 0; i < PLAN.length; i++) if (t < PLAN[i].t1) return i; return PLAN.length - 1; }
+function drawScene(c, i, t) {
+  const s = PLAN[i]; c.setTransform(scale, 0, 0, scale, 0, 0);
+  S[i](c, clamp((t - s.t0) / (s.t1 - s.t0)), t);
+}
+function drawFrame(t) {
+  t = clamp(t, 0, D);
+  const i = sceneAt(t), s = PLAN[i], TR = Math.min(1.1, (s.t1 - s.t0) * .12);
+  drawScene(ctx, i, t);
+  if (i < PLAN.length - 1 && t > s.t1 - TR) {           // 다음 장면이 빛줄기와 함께 스며듦
+    const k = (t - (s.t1 - TR)) / TR;
+    drawScene(octx, i + 1, t);
+    ctx.setTransform(1, 0, 0, 1, 0, 0); ctx.globalAlpha = easeIO(k); ctx.drawImage(off, 0, 0); ctx.globalAlpha = 1;
+    ctx.setTransform(scale, 0, 0, scale, 0, 0);
+    const x = -W * .6 + W * 2.2 * easeIO(k), g = ctx.createLinearGradient(x - 260, 0, x + 260, 0);
+    g.addColorStop(0, 'rgba(255,230,190,0)'); g.addColorStop(.5, `rgba(255,236,205,${.55 * Math.sin(Math.PI * k)})`); g.addColorStop(1, 'rgba(255,230,190,0)');
+    ctx.save(); ctx.globalCompositeOperation = 'lighter'; ctx.translate(W / 2, H / 2); ctx.rotate(-.35); ctx.translate(-W / 2, -H / 2);
+    ctx.fillStyle = g; ctx.fillRect(-W, -H, W * 3, H * 3); ctx.restore();
+  }
+  ctx.setTransform(scale, 0, 0, scale, 0, 0);
+  if (t > D - .8) { ctx.fillStyle = `rgba(3,4,10,${ease((t - (D - .8)) / .8) * .8})`; ctx.fillRect(0, 0, W, H); }
+  if (showCaps) { const c = CAPS.find(c => t >= c.s && t < c.e); if (c) caption(ctx, c.text); }
+}
+
+// ---------- 소리: 오프라인으로 미리 합성해 두고 원하는 지점부터 재생(탐색해도 겹치지 않음) ----------
+let ac = null, master, dest, gains = {}, buffers = {}, narr = null, sources = [];
+function ensureAudio() {
+  if (ac) return;
+  ac = new AudioContext(); master = ac.createGain(); master.connect(ac.destination);
+  dest = ac.createMediaStreamDestination(); master.connect(dest);
+  for (const k of ['narr', 'music', 'sfx']) { gains[k] = ac.createGain(); gains[k].connect(master); }
+  applyMutes();
+}
+function noiseBuf(c, sec) { const b = c.createBuffer(1, c.sampleRate * sec, c.sampleRate), d = b.getChannelData(0), r = seeded(99); for (let i = 0; i < d.length; i++) d[i] = r() * 2 - 1; return b; }
+async function renderMusic() {
+  const sr = 44100, oc = new OfflineAudioContext(2, Math.ceil(D * sr), sr), out = oc.createGain(); out.connect(oc.destination);
+  out.gain.setValueAtTime(0, 0); out.gain.linearRampToValueAtTime(1, 2.5); out.gain.setValueAtTime(1, Math.max(2.6, D - 3)); out.gain.linearRampToValueAtTime(0, D);
+  // 깊은 우주 드론
+  const lp = oc.createBiquadFilter(); lp.type = 'lowpass'; lp.frequency.value = 260; lp.connect(out);
+  for (const f of [55, 55.4, 82.4]) { const o = oc.createOscillator(); o.type = 'sawtooth'; o.frequency.value = f; const g = oc.createGain(); g.gain.value = .05; o.connect(g); g.connect(lp); o.start(0); o.stop(D); }
+  // 느린 오케스트라 패드: 장면마다 화음이 바뀜
+  const chords = [[110, 164.8, 220, 277.2], [98, 146.8, 196, 246.9], [87.3, 130.8, 174.6, 220], [73.4, 110, 146.8, 174.6], [82.4, 123.5, 164.8, 207.7, 329.6]];
+  PLAN.forEach((s, i) => {
+    const a = Math.max(0, s.t0 - .8), z = Math.min(D, s.t1 + 1.2), f = oc.createBiquadFilter(); f.type = 'lowpass';
+    f.frequency.setValueAtTime(500, a); f.frequency.linearRampToValueAtTime(i === 4 ? 2200 : 1100, z); f.connect(out);
+    const env = oc.createGain(); env.gain.setValueAtTime(0, a); env.gain.linearRampToValueAtTime(1, a + 2); env.gain.setValueAtTime(1, z - 1.5); env.gain.linearRampToValueAtTime(0, z); env.connect(f);
+    for (const fr of chords[i]) for (const det of [-6, 0, 7]) { const o = oc.createOscillator(); o.type = 'sawtooth'; o.frequency.value = fr * 2; o.detune.value = det; const g = oc.createGain(); g.gain.value = .012; o.connect(g); g.connect(env); o.start(a); o.stop(z); }
+  });
+  const buf = await oc.startRendering();
+  if (narr) {   // 덕킹: 내레이션 음량이 클수록 음악을 낮춤
+    const nd = narr.getChannelData(0), step = Math.floor(narr.sampleRate * .05), env = [];
+    for (let i = 0; i < nd.length; i += step) { let s = 0; for (let j = i; j < Math.min(nd.length, i + step); j++) s += nd[j] * nd[j]; env.push(Math.sqrt(s / step)); }
+    let g = 1; const sm = env.map(v => { const tgt = 1 - .62 * clamp(v / .06); g += (tgt - g) * (tgt < g ? .5 : .08); return g; });
+    for (let ch = 0; ch < 2; ch++) { const d = buf.getChannelData(ch); for (let i = 0; i < d.length; i++) d[i] *= sm[Math.min(sm.length - 1, Math.floor(i / sr / .05))] ?? 1; }
+  }
+  return buf;
+}
+async function renderSfx() {
+  const sr = 44100, oc = new OfflineAudioContext(2, Math.ceil(D * sr), sr), out = oc.createGain(); out.gain.value = .9; out.connect(oc.destination);
+  const nb = noiseBuf(oc, 3);
+  const ok = t => t >= 0 && t < D - .05;   // 타임라인 밖 이벤트는 건너뜀
+  const boom = (t, big = 1) => { if (!ok(t)) return; const o = oc.createOscillator(), g = oc.createGain(); o.frequency.setValueAtTime(90, t); o.frequency.exponentialRampToValueAtTime(28, t + 1.6);
+    g.gain.setValueAtTime(0, t); g.gain.linearRampToValueAtTime(.7 * big, t + .03); g.gain.exponentialRampToValueAtTime(.001, t + 2.6 * big); o.connect(g); g.connect(out); o.start(t); o.stop(t + 3);
+    const n = oc.createBufferSource(), f = oc.createBiquadFilter(), ng = oc.createGain(); n.buffer = nb; f.type = 'lowpass'; f.frequency.value = 400;
+    ng.gain.setValueAtTime(.25 * big, t); ng.gain.exponentialRampToValueAtTime(.001, t + 1.8); n.connect(f); f.connect(ng); ng.connect(out); n.start(t); n.stop(t + 2); };
+  const whoosh = (t, len = 1.2) => { if (!ok(t)) return; const n = oc.createBufferSource(), f = oc.createBiquadFilter(), g = oc.createGain(); n.buffer = nb; f.type = 'bandpass'; f.Q.value = 2;
+    f.frequency.setValueAtTime(300, t); f.frequency.exponentialRampToValueAtTime(3200, t + len * .6); f.frequency.exponentialRampToValueAtTime(500, t + len);
+    g.gain.setValueAtTime(0, t); g.gain.linearRampToValueAtTime(.22, t + len * .55); g.gain.linearRampToValueAtTime(0, t + len); n.connect(f); f.connect(g); g.connect(out); n.start(t); n.stop(t + len); };
+  const ping = (t, f0, v = .12, len = 1.4) => { if (!ok(t)) return; const o = oc.createOscillator(), g = oc.createGain(); o.type = 'sine'; o.frequency.value = f0;
+    g.gain.setValueAtTime(0, t); g.gain.linearRampToValueAtTime(v, t + .01); g.gain.exponentialRampToValueAtTime(.001, t + len); o.connect(g); g.connect(out); o.start(t); o.stop(t + len); };
+  const sparkle = t => [1568, 2093, 2637, 3136].forEach((f, i) => ping(t + i * .07, f, .06, 1.1));
+  const tick = t => { if (!ok(t)) return; const n = oc.createBufferSource(), f = oc.createBiquadFilter(), g = oc.createGain(); n.buffer = nb; f.type = 'highpass'; f.frequency.value = 3000;
+    g.gain.setValueAtTime(.18, t); g.gain.exponentialRampToValueAtTime(.001, t + .05); n.connect(f); f.connect(g); g.connect(out); n.start(t, Math.random()); n.stop(t + .06); };
+  const crack = t => { if (!ok(t)) return; for (let k = 0; k < 5; k++) { const n = oc.createBufferSource(), f = oc.createBiquadFilter(), g = oc.createGain(), tt = t + k * .045; n.buffer = nb; f.type = 'highpass'; f.frequency.value = 1500 + k * 400;
+    g.gain.setValueAtTime(.2, tt); g.gain.exponentialRampToValueAtTime(.001, tt + .12); n.connect(f); f.connect(g); g.connect(out); n.start(tt, k * .3); n.stop(tt + .15); } ping(t, 180, .08, .8); };
+  const swell = (t, len, f0) => { if (!ok(t)) return; const o = oc.createOscillator(), g = oc.createGain(); o.type = 'triangle'; o.frequency.setValueAtTime(f0, t); o.frequency.linearRampToValueAtTime(f0 * .5, t + len);
+    g.gain.setValueAtTime(0, t); g.gain.linearRampToValueAtTime(.16, t + len * .7); g.gain.linearRampToValueAtTime(0, t + len); o.connect(g); g.connect(out); o.start(t); o.stop(t + len); };
+  boom(.15, .8);                                         // 제목 등장
+  sparkle(T(0, .3));
+  boom(T(0, .73), 1.3);                                  // 태양 소멸
+  for (let t = T(1, 0) + .5; t < T(1, .78); t += 1) tick(t);   // 시간이 흐르는 시계
+  swell(T(1, .62), T(1, .78) - T(1, .62) + .4, 220); boom(T(1, .79), .6); ping(T(1, .84), 330, .08, 1.6);
+  whoosh(T(2, .25), 1.6); sparkle(T(2, .56));
+  [.3, .55, .8].forEach(p => crack(T(3, p)));
+  sparkle(T(4, .18)); swell(T(4, .6), 3, 440); sparkle(T(4, .66));
+  for (let i = 1; i < PLAN.length; i++) whoosh(PLAN[i].t0 - .8, 1.4);
+  return oc.startRendering();
+}
+let audioDirty = true;
+async function prepareAudio() {
+  ensureAudio(); if (!audioDirty) return;
+  setStatus('소리를 합성하는 중…');
+  try { [buffers.music, buffers.sfx] = await Promise.all([renderMusic(), renderSfx()]); audioDirty = false; setStatus(''); }
+  catch (e) { buffers = {}; audioDirty = false; setStatus('배경음 합성에 실패해 소리 없이 재생해요.'); console.warn(e); }
+}
+function stopSources() { sources.forEach(s => { try { s.stop(); } catch (e) {} }); sources = []; }
+function startSources(offset) {
+  stopSources();
+  const at = ac.currentTime + .05;
+  for (const [k, b] of [['music', buffers.music], ['sfx', buffers.sfx], ['narr', narr]]) {
+    if (!b || offset >= b.duration) continue;
+    const s = ac.createBufferSource(); s.buffer = b; s.connect(gains[k]); s.start(at, offset); sources.push(s);
+  }
+  return at;
+}
+const mutes = {narr: false, music: false, sfx: false};
+function applyMutes() { if (!ac) return; for (const k in gains) gains[k].gain.setTargetAtTime(mutes[k] ? 0 : (k === 'music' ? .9 : 1), ac.currentTime, .02); }
+
+// ---------- 재생 ----------
+let playing = false, clock0 = 0, pos = 0, exporting = null;
+const $ = id => document.getElementById(id);
+const fmt = s => `${Math.floor(s / 60)}:${String(Math.floor(s % 60)).padStart(2, '0')}`;
+function now() { return playing ? ac.currentTime - clock0 : pos; }
+async function play(from = pos) {
+  await ac?.resume(); await prepareAudio(); await ac.resume();
+  if (from >= D - .05) from = 0;
+  const at = startSources(from); clock0 = at - from; playing = true; $('play').textContent = '일시정지';
+}
+function pause() { pos = now(); playing = false; stopSources(); $('play').textContent = '재생'; }
+function seek(t) { pos = clamp(t, 0, D); if (playing) { const at = startSources(pos); clock0 = at - pos; } }
+function loop() {
+  let t = now();
+  if (playing && t >= D) { t = D; if (exporting) exporting.finish(); else { pause(); pos = D; } }
+  drawFrame(t);
+  $('seek').value = Math.round(t / D * 1000); $('time').textContent = `${fmt(t)} / ${fmt(D)}`;
+  requestAnimationFrame(loop);
+}
+
+// ---------- 내보내기 ----------
+let dl = null; (window.claude?.use?.('downloads') ?? Promise.resolve(null)).then(d => { dl = d; }, () => {});
+async function saveFile(name, data) {
+  if (dl) {
+    try { await dl.save({filename: name, data}); return true; }
+    catch (e) { setStatus(e.code === 'declined' ? '저장을 취소했어요.' : `저장하지 못했어요 (${e.code}).`); return false; }
+  }
+  const a = document.createElement('a'); a.href = URL.createObjectURL(data instanceof Blob ? data : new Blob([data])); a.download = name;
+  document.body.appendChild(a); a.click(); a.remove(); return true;
+}
+function pickMime() {
+  const mp4 = ['video/mp4;codecs=avc1.640028,mp4a.40.2', 'video/mp4;codecs=avc1.4D401F,mp4a.40.2', 'video/mp4;codecs=avc1.42E01E,mp4a.40.2', 'video/mp4'];
+  const webm = ['video/webm;codecs=vp9,opus', 'video/webm;codecs=vp8,opus', 'video/webm'];
+  for (const m of mp4) if (MediaRecorder.isTypeSupported(m)) return {mime: m, ext: 'mp4'};
+  for (const m of webm) if (MediaRecorder.isTypeSupported(m)) return {mime: m, ext: 'webm'};
+  return null;
+}
+let lastVideo = null;
+async function exportVideo() {
+  if (exporting) return;
+  if (!window.MediaRecorder || !cv.captureStream) { setStatus('이 브라우저는 캔버스 녹화를 지원하지 않아요. 크롬에서 열어 주세요.'); return; }
+  const pick = pickMime(); if (!pick) { setStatus('녹화 형식을 찾지 못했어요.'); return; }
+  await fontsReady; await prepareAudio(); if (playing) pause();
+  setRes(1);
+  const vs = cv.captureStream(30), tracks = [...vs.getVideoTracks()];
+  if (!(mutes.narr && mutes.music && mutes.sfx)) tracks.push(...dest.stream.getAudioTracks());
+  const rec = new MediaRecorder(new MediaStream(tracks), {mimeType: pick.mime, videoBitsPerSecond: 14e6, audioBitsPerSecond: 192e3});
+  const chunks = []; rec.ondataavailable = e => e.data.size && chunks.push(e.data);
+  const done = new Promise(r => rec.onstop = r);
+  document.body.classList.add('rec'); setStatus('녹화 중이에요. 끝날 때까지 이 탭을 열어 두세요.');
+  exporting = {finish() { if (this.f) return; this.f = 1; pause(); rec.stop(); }};
+  rec.start(1000); await play(0);
+  await done; exporting = null; document.body.classList.remove('rec'); setRes(.5); pos = 0;
+  const blob = new Blob(chunks, {type: pick.mime.split(';')[0]});
+  const head = new Uint8Array(await blob.slice(0, 12).arrayBuffer());
+  const isMp4 = String.fromCharCode(...head.slice(4, 8)) === 'ftyp';
+  const ext = pick.ext === 'mp4' && isMp4 ? 'mp4' : 'webm';
+  lastVideo = {blob, name: `태양이_사라진다면.${ext}`};
+  $('dlv').hidden = false; $('dlv').textContent = ext === 'mp4' ? '영상 다운로드 (MP4)' : '영상 다운로드 (WebM)';
+  setStatus(ext === 'mp4' ? `MP4 준비 완료 (${/avc1/.test(pick.mime) ? 'H.264 + AAC' : '브라우저 기본 코덱'}) · ${(blob.size / 1048576).toFixed(1)}MB` : `이 브라우저는 MP4 녹화를 지원하지 않아 WebM으로 만들었어요 · ${(blob.size / 1048576).toFixed(1)}MB`);
+}
+
+// ---------- 화면 연결 ----------
+function setStatus(s) { $('status').textContent = s; }
+$('play').onclick = async () => { ensureAudio(); playing ? pause() : await play(); };
+$('restart').onclick = () => { seek(0); };
+$('seek').oninput = e => seek(e.target.value / 1000 * D);
+for (const k of ['narr', 'music', 'sfx']) $(`m-${k}`).onchange = e => { mutes[k] = !e.target.checked; applyMutes(); };
+$('m-caps').onchange = e => { showCaps = e.target.checked; };
+$('mp3').onchange = async e => {
+  const f = e.target.files[0]; if (!f) return;
+  ensureAudio(); setStatus('내레이션을 읽는 중…');
+  try {
+    narr = await ac.decodeAudioData(await f.arrayBuffer());
+    if (playing) pause(); D = narr.duration; pos = 0; layout(); audioDirty = true;
+    $('m-narr').disabled = false; $('m-narr').checked = true; mutes.narr = false; applyMutes();
+    $('narrname').textContent = `${f.name} · ${fmt(D)}`; setStatus(`내레이션 길이 ${D.toFixed(1)}초에 맞춰 장면을 다시 배치했어요.`);
+  } catch (err) { setStatus('이 파일은 읽을 수 없어요. MP3 파일인지 확인해 주세요.'); }
+};
+$('srtin').onchange = async e => {
+  const f = e.target.files[0]; if (!f) return; const c = parseSRT(await f.text());
+  if (!c.length) { setStatus('SRT에서 자막을 찾지 못했어요.'); return; }
+  CAPS = c; capMode = 'srt'; setStatus(`SRT 자막 ${c.length}개를 그대로 사용해요.`);
+};
+$('applyScript').onclick = () => {
+  const lines = $('script').value.split('\n').map(s => s.trim()).filter(Boolean);
+  if (!lines.length) { capMode = 'draft'; layout(); setStatus('기본 자막으로 되돌렸어요.'); return; }
+  scriptLines = lines; capMode = 'script'; layout(); setStatus(`대본 ${lines.length}줄을 글자 수에 비례해 배치했어요.`);
+};
+$('srtout').onclick = async () => {
+  const txt = toSRT();
+  if (dl) { try { await navigator.clipboard.writeText(txt); setStatus('SRT 내용을 복사했어요. 메모장에 붙여 넣고 .srt로 저장하세요. (이 화면에서는 .srt 파일 저장이 막혀 있어요)'); } catch (e) { setStatus('복사하지 못했어요.'); } }
+  else saveFile('태양이_사라진다면.srt', new Blob([txt], {type: 'text/plain'}));
+};
+$('export').onclick = () => exportVideo().catch(e => { exporting = null; document.body.classList.remove('rec'); setRes(.5); setStatus('내보내기에 실패했어요: ' + e.message); });
+$('dlv').onclick = () => lastVideo && saveFile(lastVideo.name, lastVideo.blob);
+addEventListener('keydown', e => { if (e.code === 'Space' && e.target === document.body) { e.preventDefault(); $('play').click(); } });
+
+$('script').value = PLAN.flatMap(s => s.caps.map(c => c[1])).join('\n');
+setRes(.5); layout(); requestAnimationFrame(loop);
+const sample = '만약 태양이 지금 사라진다면 지구 지름 마지막 햇빛 달 목성 궤도 얼어붙는다 열수구 미생물 얼음 아래 살아남는 생명 우리는 매일 전의 속에 산다 일직선으로 떠난다 빛과 중력이 함께 오는 중 붙잡던 끊긴 뒤 그래도 끝은 아니다 두꺼운 바다의 뚜껑 반사 시간 압축 재생 있던 자리 이탈 직진 더 빛남 주 년 지금 기온 과학자 추정치 평균 지표';
+const fontsReady = Promise.all([
+  document.fonts.load(`900 82px ${F.title}`, sample + CAPS.map(c => c.text).join(' ')),
+  document.fonts.load(`700 46px ${F.sans}`, sample + CAPS.map(c => c.text).join(' ')),
+  document.fonts.load(`400 34px ${F.sans}`, sample),
+  document.fonts.load(`500 34px ${F.mono}`, '0123456789:°C-km억만 ' + sample),
+]).catch(() => {});
+fontsReady.then(() => $('cover').remove());
+}
+</script>
+</body>
+</html>
