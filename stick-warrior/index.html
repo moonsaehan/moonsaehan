@@ -141,7 +141,7 @@ function geo(s,lt){const p=s.pose,f=s.face,dv=a=>[Math.sin(a*R)*f,Math.cos(a*R)]
  q.dir=dv(p[2]);q.rot=p[0]*R*f;q.f=f;return q}
 
 /* ---------- 그리기 ---------- */
-const cv=document.getElementById('cv'),ctx=cv.getContext('2d');
+const cv=document.getElementById('cv');let ctx=cv.getContext('2d');
 const RM=matchMedia('(prefers-reduced-motion: reduce)').matches;
 function line(pts){ctx.beginPath();ctx.moveTo(pts[0][0],pts[0][1]);for(let i=1;i<pts.length;i++)ctx.lineTo(pts[i][0],pts[i][1]);ctx.stroke()}
 function star(x,y,n,r1,r2,fill){ctx.beginPath();for(let i=0;i<n*2;i++){const a=i*Math.PI/n,r=i%2?r2:r1;ctx.lineTo(x+Math.cos(a)*r,y+Math.sin(a)*r)}ctx.closePath();ctx.fillStyle=fill;ctx.fill();ctx.lineWidth=4;ctx.strokeStyle='#111';ctx.stroke()}
@@ -215,10 +215,11 @@ function render(t){const si=sceneAt(t),s=S[si],lt=Math.min(t-ST[si],s.d-.001);cu
  for(const e of s.fx)if(e[1]=='aura'||e[1]=='splat')fxDraw(e,lt,g);
  for(const id of ids){let w=null;for(const [wt,wn] of (s.W&&s.W[id])||[])if(lt>=wt)w=wn;let a=1;const f=s.fade&&s.fade[id];if(f)a=cl(1-(lt-f[0])/(f[1]-f[0]));if(a>0)figure(id,g[id],w,a,lt)}
  for(const e of s.fx)if(e[1]!='aura'&&e[1]!='splat'&&e[1]!='flash')fxDraw(e,lt,g);
- let line1=null;for(const [st,du,who,txt] of s.say)if(lt>=st&&lt<st+du){line1=[who,txt];if(who&&g[who])bubble(g[who].head[0],g[who].head[1]-20,txt,C[who].c);else caption(txt)}
+ let line1=null;for(const [st,du,who,txt] of s.say)if(lt>=st&&lt<st+du){line1=[who,txt];if(window.__SHORTS)continue;if(who&&g[who])bubble(g[who].head[0],g[who].head[1]-20,txt,C[who].c);else caption(txt)}
  ctx.restore();
  for(const e of s.fx)if(e[1]=='flash'){const p=(lt-e[0])/DUR.flash;if(p>=0&&p<1){ctx.fillStyle=`rgba(255,255,255,${(RM?.3:e[4].a)*(1-p)})`;ctx.fillRect(0,0,W,H)}}
- if(lt<3){const a=cl(Math.min(lt/.3,(3-lt)/.5)),txt=`제${si+1}화 · ${s.t}`;ctx.save();ctx.globalAlpha=a;ctx.font='32px "Black Han Sans"';const w=ctx.measureText(txt).width+40;ctx.fillStyle='#d7263d';ctx.fillRect(0,H-74,w+lerp(-40,0,a),50);ctx.fillStyle='#fff';ctx.textBaseline='middle';ctx.textAlign='left';ctx.fillText(txt,20,H-48);ctx.restore()}
+ window.__line=line1;window.__si=si;window.__g=g;
+ if(lt<3&&!window.__SHORTS){const a=cl(Math.min(lt/.3,(3-lt)/.5)),txt=`제${si+1}화 · ${s.t}`;ctx.save();ctx.globalAlpha=a;ctx.font='32px "Black Han Sans"';const w=ctx.measureText(txt).width+40;ctx.fillStyle='#d7263d';ctx.fillRect(0,H-74,w+lerp(-40,0,a),50);ctx.fillStyle='#fff';ctx.textBaseline='middle';ctx.textAlign='left';ctx.fillText(txt,20,H-48);ctx.restore()}
  if(si==S.length-1&&lt>15.4){const a=cl((lt-15.4)/.8);ctx.fillStyle=`rgba(12,14,28,${.75*a})`;ctx.fillRect(0,0,W,H);ctx.globalAlpha=a;ctx.fillStyle='#fff';ctx.textAlign='center';ctx.textBaseline='middle';ctx.font='96px "Black Han Sans"';ctx.fillText('끝',W/2,H/2-30);ctx.font='700 30px Gaegu';ctx.fillText('막대 전사 잉크 · 시즌 2를 기다려 주세요',W/2,H/2+50);ctx.globalAlpha=1}
  const key=line1?line1.join('|'):'';if(started&&key!==lastLine){lastLine=key;const who=line1&&line1[0]&&C[line1[0]];subN.textContent=who?who.n:'해설';subN.style.background=who?who.c:'#3a3a48';subT.textContent=line1?line1[1]:'…'}
  epBtns.forEach((b,i)=>b.setAttribute('aria-current',i==si))}
@@ -245,7 +246,7 @@ function tone(f,t,d,{type='sine',v=.3,to=null,dest=fG,lp=0,att=.005}={}){const o
 let NB=null;function noise(t,d,{v=.4,type='lowpass',f=1000,to=null,q=1,dest=fG,pow=2}={}){if(!NB){NB=ac.createBuffer(1,ac.sampleRate*2,ac.sampleRate);const a=NB.getChannelData(0);for(let i=0;i<a.length;i++)a[i]=Math.random()*2-1}
  const s=ac.createBufferSource(),fl=ac.createBiquadFilter(),g=ac.createGain();s.buffer=NB;fl.type=type;fl.Q.value=q;fl.frequency.setValueAtTime(f,t);if(to)fl.frequency.exponentialRampToValueAtTime(to,t+d);g.gain.setValueAtTime(v,t);g.gain.exponentialRampToValueAtTime(.0008,t+d);s.connect(fl).connect(g).connect(dest);s.start(t,Math.random());s.stop(t+d+.05)}
 const VOICE={ink:520,dotty:760,smudge:260,master:340,m1:430,m2:400,m3:460};
-function snd(k,o){if(!ac||!sfxOn)return;const t=ac.currentTime+.01;
+function snd(k,o,when){if(!ac||!sfxOn)return;const t=(when??ac.currentTime)+.01;
  switch(k){
  case'hit':noise(t,.18,{v:.6,f:1200});tone(150,t,.2,{v:.6,to:45});break;
  case'clash':tone(2000,t,.35,{type:'triangle',v:.16,to:1500});tone(2730,t,.3,{type:'triangle',v:.1,to:2200});noise(t,.08,{v:.3,type:'highpass',f:5000});break;
@@ -286,13 +287,19 @@ const SEC=[[[0,'day'],[9.8,null],[10.6,'tense']],[[0,'attack'],[15.1,'sad']],[[0
 let mKey='',mStep=0,mNext=0;
 function music(si,lt){if(!ac||!playing){mKey='';return}let tk=null;for(const [a,k] of SEC[si])if(lt>=a)tk=k;const key=si+':'+tk;
  if(key!==mKey){mKey=key;mStep=0;mNext=ac.currentTime+.05}if(!tk)return;const tr=TR[tk],st=60/tr.bpm/4;
- while(mNext<ac.currentTime+.2){const pos=mStep%16,[cr,mi]=tr.ch[Math.floor(mStep/16)%tr.ch.length],tn=[0,mi?3:4,7,12,mi?15:16],hz=s=>440*2**((tr.root+cr+s-69)/12),t=mNext;
+ while(mNext<ac.currentTime+.2){noteStep(tr,mStep,mNext);mStep++;mNext+=st}}
+function noteStep(tr,step,t){const st=60/tr.bpm/4,pos=step%16,[cr,mi]=tr.ch[Math.floor(step/16)%tr.ch.length],tn=[0,mi?3:4,7,12,mi?15:16],hz=s=>440*2**((tr.root+cr+s-69)/12);
   const b=tr.b[pos];if(b=='x'||b=='o')tone(hz(b=='o'?-12:-24),t,st*1.8,{type:'triangle',v:.55,dest:mG});
   const a=tr.a[pos];if(a&&a!='.')tone(hz(tn[+a]),t,st*(tr.bpm<90?3:1.6),{type:tr.lead,v:tr.lead=='triangle'?.3:.12,lp:2400,dest:mG});
   if(tr.k[pos]=='x')tone(130,t,.16,{v:.8,to:40,dest:mG});
   if(tr.s[pos]=='x'){noise(t,.13,{v:.45,type:'bandpass',f:1800,q:.8,dest:mG});tone(210,t,.08,{v:.2,dest:mG})}
   if(tr.h[pos]=='x')noise(t,.04,{v:.18,type:'highpass',f:7000,dest:mG});
-  mStep++;mNext+=st}}
+}
+// 영상 내보내기(쇼츠 렌더러)용 훅: 전체 사운드트랙을 오프라인으로 합성
+window.__SW={S,ST,total,render,setCtx:c=>{ctx=c},offlineAudio(){const sr=44100,oc=new OfflineAudioContext(2,Math.ceil(sr*(total+2)),sr);ac=oc;const cp=oc.createDynamicsCompressor();cp.threshold.value=-14;cp.ratio.value=4;const out=oc.createGain();out.gain.value=1.6;cp.connect(out).connect(oc.destination);mG=oc.createGain();fG=oc.createGain();mG.connect(cp);fG.connect(cp);mG.gain.value=.45;fG.gain.value=1;
+ for(const e of EV)snd(e[1],e[2],e[0]);
+ S.forEach((s,i)=>{const sec=SEC[i];sec.forEach(([a,k],j)=>{if(!k)return;const end=j+1<sec.length?sec[j+1][0]:s.d,tr=TR[k],st=60/tr.bpm/4;let n=0;for(let t=a;t<end-.001;t+=st)noteStep(tr,n++,ST[i]+t+.05)})});
+ return oc.startRendering()}};
 
 /* ---------- UI ---------- */
 const $=id=>document.getElementById(id),seek=$('seek'),subN=$('sub').querySelector('b'),subT=$('sub').querySelector('span'),poster=$('poster');
