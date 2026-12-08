@@ -1,7 +1,7 @@
 """우주에 대한 소름 돋는 사실 5가지 - 퍼블릭 도메인(NASA) 영상 기반 유튜브 쇼츠.
 
 사용 영상은 전부 NASA Image and Video Library의 퍼블릭 도메인 영상이며 CREDITS.md에 출처를 적어둠.
-실행: python3 make_short.py <클립폴더>  ->  out/space_facts.mp4
+실행: python3 make_short.py <클립폴더> [ep1|ep2]  ->  out/space_facts.mp4 / out/space_whatif.mp4
 클립폴더에는 아래 CLIPS의 file 이름으로 원본 영상이 있어야 함.
 """
 import math
@@ -39,6 +39,33 @@ FACTS = [
          head="거대한 욕조가 있다면", big="토성은\n물에 뜬다",
          sub="평균 밀도가 물보다 낮은 유일한 행성"),
 ]
+
+# 2편: "만약 ~라면?" 포맷 (같은 NASA 클립 재사용)
+WHATIF = [
+    dict(file="sun.mp4", start=24.0, speed=1.0,
+         head="만약 태양이 갑자기 사라진다면?", big="8분 동안은\n아무도 모른다",
+         sub="빛도 중력도 지구까지 약 8분 20초 걸림"),
+    dict(file="earth.mp4", start=1680.0, speed=1.0,
+         head="만약 우주복 없이 우주에 나가면?", big="약 15초 뒤\n의식을 잃는다",
+         sub="NASA 설명: 폭발하지도, 바로 얼지도 않음"),
+    dict(file="earth.mp4", start=300.0, speed=1.0,
+         head="만약 우주에서 울면?", big="눈물이\n떨어지지 않는다",
+         sub="눈에 물방울로 뭉쳐서 따끔거림"),
+    dict(file="moon.mp4", start=0.0, speed=1.0, fit=True,
+         head="만약 달이 사라진다면?", big="밀물·썰물이\n약 1/3로 준다",
+         sub="태양이 만드는 조석만 남기 때문"),
+    dict(file="saturn.mp4", start=29.2, speed=1.0,
+         head="만약 토성에 착륙하려 하면?", big="착륙할\n땅이 없다",
+         sub="대부분 수소·헬륨으로 된 가스 행성"),
+]
+
+EPISODES = {
+    "ep1": dict(facts=FACTS, title="우주의 소름 돋는 사실 5", out="space_facts.mp4",
+                outro1="몇 개 알고 있었어?", outro2="댓글로 알려줘!", badge="#"),
+    "ep2": dict(facts=WHATIF, title="우주 만약에 시리즈 #2", out="space_whatif.mp4",
+                outro1="제일 소름 돋는 건 몇 번?", outro2="댓글로 알려줘!", badge="IF "),
+}
+EP = EPISODES["ep1"]
 TOTAL = SEG * len(FACTS) + OUTRO
 
 _fonts = {}
@@ -61,9 +88,13 @@ def pop(t):
 
 
 def text_center(d, cx, cy, txt, size, fill, stroke=8, spacing=16):
-    f = font(size)
-    b = d.multiline_textbbox((0, 0), txt, font=f, spacing=spacing, align="center", stroke_width=stroke)
-    w, h = b[2] - b[0], b[3] - b[1]
+    while True:  # 화면 폭(좌우 여백 50px)을 넘으면 글자 크기 자동 축소
+        f = font(size)
+        b = d.multiline_textbbox((0, 0), txt, font=f, spacing=spacing, align="center", stroke_width=stroke)
+        w, h = b[2] - b[0], b[3] - b[1]
+        if w <= W - 100 or size <= 20:
+            break
+        size -= 2
     d.multiline_text((cx - w / 2 - b[0], cy - h / 2 - b[1]), txt, font=f, fill=fill, spacing=spacing,
                      align="center", stroke_width=stroke, stroke_fill=(0, 0, 0))
 
@@ -99,13 +130,13 @@ def compose(frame, idx, t, total_t):
     f = FACTS[idx]
     # 상단 타이틀 + 진행바
     d.rounded_rectangle((60, 150, W - 60, 320), radius=40, fill=(255, 214, 0))
-    text_center(d, W / 2, 235, "우주의 소름 돋는 사실 5", 74, (20, 10, 40), stroke=0)
+    text_center(d, W / 2, 235, EP["title"], 74, (20, 10, 40), stroke=0)
     p = total_t / TOTAL
     d.rounded_rectangle((60, 350, W - 60, 368), radius=9, fill=(255, 255, 255, 80))
     d.rounded_rectangle((60, 350, 60 + (W - 120) * p, 368), radius=9, fill=(255, 80, 120))
     # 번호
     s = pop(t / 0.5)
-    text_center(d, W / 2, 500, f"#{idx + 1}", int(110 * s), (255, 80, 120), stroke=10)
+    text_center(d, W / 2, 500, f"{EP['badge']}{idx + 1}", int(110 * s), (255, 80, 120), stroke=10)
     # 본문
     a = ease_out(t / 0.4)
     text_center(d, W / 2, 1300 + (1 - a) * 60, f["head"], 66, (255, 255, 255), stroke=8)
@@ -124,10 +155,10 @@ def outro(last, t):
     img = Image.fromarray((last * 0.35).astype(np.uint8))
     d = ImageDraw.Draw(img)
     s = pop(t / 0.6)
-    text_center(d, W / 2, 800, "몇 개 알고 있었어?", int(110 * s), (255, 255, 255), stroke=12)
+    text_center(d, W / 2, 800, EP["outro1"], int(110 * s), (255, 255, 255), stroke=12)
     if t > 0.6:
         s2 = pop((t - 0.6) / 0.6)
-        text_center(d, W / 2, 1010, "댓글로 알려줘!", int(90 * s2), (255, 214, 0), stroke=10)
+        text_center(d, W / 2, 1010, EP["outro2"], int(90 * s2), (255, 214, 0), stroke=10)
     if t > 1.4:
         a = ease_out((t - 1.4) / 0.5)
         d.rounded_rectangle((180, 1250, W - 180, 1410), radius=80,
@@ -182,10 +213,13 @@ def build_audio(path):
 
 
 def main():
+    global EP, FACTS
     clipdir = sys.argv[1] if len(sys.argv) > 1 else os.path.join(HERE, "clips")
+    EP = EPISODES[sys.argv[2] if len(sys.argv) > 2 else "ep1"]
+    FACTS = EP["facts"]
     os.makedirs(OUT, exist_ok=True)
     wav = os.path.join(OUT, "audio.wav")
-    mp4 = os.path.join(OUT, "space_facts.mp4")
+    mp4 = os.path.join(OUT, EP["out"])
     build_audio(wav)
     proc = subprocess.Popen(
         ["ffmpeg", "-y", "-loglevel", "error", "-f", "rawvideo", "-pix_fmt", "rgb24", "-s", f"{W}x{H}",
@@ -205,7 +239,7 @@ def main():
                 img = Image.blend(img, Image.new("RGB", (W, H), (255, 255, 255)), 0.6 * a)
             proc.stdin.write(img.tobytes())
             if idx == 1 and k == int(3 * FPS):
-                img.save(os.path.join(OUT, "thumb.png"))
+                img.save(os.path.join(OUT, EP["out"].replace(".mp4", "_thumb.png")))
         last = frames[min(seg_frames, len(frames)) - 1]
     for k in range(int(OUTRO * FPS)):
         proc.stdin.write(outro(last, k / FPS).tobytes())
