@@ -11,7 +11,7 @@ const b=await chromium.launch();const pg=await b.newPage();
 pg.on('pageerror',e=>console.error('page error',e.message));
 await pg.goto(PAGE);await pg.waitForFunction(()=>window.__SW);
 await pg.evaluate(async()=>{
-  const all=window.__SW.S.flatMap(s=>[s.t,...s.say.map(x=>x[3]),...s.fx.map(e=>(e[4]&&e[4].text)||'')]).join('')+'막대전사잉크제화끝시즌2를기다려주세요0123456789·해설';
+  const all=window.__SW.S.flatMap(s=>[s.t,...s.say.map(x=>x[3]),...s.fx.map(e=>(e[4]&&e[4].text)||'')]).join('')+'막대전사잉크제화끝시즌2를기다려주세요0123456789·해설결투';
   await Promise.all([document.fonts.load('80px "Black Han Sans"',all),document.fonts.load('700 60px Gaegu',all)]);
 });
 
