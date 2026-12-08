@@ -66,7 +66,7 @@ footer{margin-top:22px;color:var(--soft);font-size:15px}
   <button id="sfx" aria-pressed="true">효과음 켬</button>
 </div>
 <ul class="eps" id="eps"></ul>
-<footer>스페이스바 재생·정지, ← → 5초 이동. 등장인물과 시나리오는 모두 이 작품을 위해 새로 만든 것입니다.</footer>
+<footer><a href="https://claude.ai/artifact/5a738kXg7yJmE5rFG8xoqm" style="color:inherit">2부 「막대 전사 잉크 2 · 붉은 점의 역습」 보기 →</a><br>스페이스바 재생·정지, ← → 5초 이동. 등장인물과 시나리오는 모두 이 작품을 위해 새로 만든 것입니다.</footer>
 </div>
 <script>
 {
@@ -220,7 +220,7 @@ function render(t){const si=sceneAt(t),s=S[si],lt=Math.min(t-ST[si],s.d-.001);cu
  for(const e of s.fx)if(e[1]=='flash'){const p=(lt-e[0])/DUR.flash;if(p>=0&&p<1){ctx.fillStyle=`rgba(255,255,255,${(RM?.3:e[4].a)*(1-p)})`;ctx.fillRect(0,0,W,H)}}
  window.__line=line1;window.__si=si;window.__g=g;
  if(lt<3&&!window.__SHORTS){const a=cl(Math.min(lt/.3,(3-lt)/.5)),txt=`제${si+1}화 · ${s.t}`;ctx.save();ctx.globalAlpha=a;ctx.font='32px "Black Han Sans"';const w=ctx.measureText(txt).width+40;ctx.fillStyle='#d7263d';ctx.fillRect(0,H-74,w+lerp(-40,0,a),50);ctx.fillStyle='#fff';ctx.textBaseline='middle';ctx.textAlign='left';ctx.fillText(txt,20,H-48);ctx.restore()}
- if(si==S.length-1&&lt>15.4){const a=cl((lt-15.4)/.8);ctx.fillStyle=`rgba(12,14,28,${.75*a})`;ctx.fillRect(0,0,W,H);ctx.globalAlpha=a;ctx.fillStyle='#fff';ctx.textAlign='center';ctx.textBaseline='middle';ctx.font='96px "Black Han Sans"';ctx.fillText('끝',W/2,H/2-30);ctx.font='700 30px Gaegu';ctx.fillText('막대 전사 잉크 · 시즌 2를 기다려 주세요',W/2,H/2+50);ctx.globalAlpha=1}
+ if(si==S.length-1&&lt>15.4){const a=cl((lt-15.4)/.8);ctx.fillStyle=`rgba(12,14,28,${.75*a})`;ctx.fillRect(0,0,W,H);ctx.globalAlpha=a;ctx.fillStyle='#fff';ctx.textAlign='center';ctx.textBaseline='middle';ctx.font='96px "Black Han Sans"';ctx.fillText('끝',W/2,H/2-30);ctx.font='700 30px Gaegu';ctx.fillText('막대 전사 잉크 · 2부에서 계속',W/2,H/2+50);ctx.globalAlpha=1}
  const key=line1?line1.join('|'):'';if(started&&key!==lastLine){lastLine=key;const who=line1&&line1[0]&&C[line1[0]];subN.textContent=who?who.n:'해설';subN.style.background=who?who.c:'#3a3a48';subT.textContent=line1?line1[1]:'…'}
  epBtns.forEach((b,i)=>b.setAttribute('aria-current',i==si))}
 
@@ -296,7 +296,7 @@ function noteStep(tr,step,t){const st=60/tr.bpm/4,pos=step%16,[cr,mi]=tr.ch[Math
   if(tr.h[pos]=='x')noise(t,.04,{v:.18,type:'highpass',f:7000,dest:mG});
 }
 // 영상 내보내기(쇼츠 렌더러)용 훅: 전체 사운드트랙을 오프라인으로 합성
-window.__SW={S,ST,total,render,setCtx:c=>{ctx=c},offlineAudio(){const sr=44100,oc=new OfflineAudioContext(2,Math.ceil(sr*(total+2)),sr);ac=oc;const cp=oc.createDynamicsCompressor();cp.threshold.value=-14;cp.ratio.value=4;const out=oc.createGain();out.gain.value=1.6;cp.connect(out).connect(oc.destination);mG=oc.createGain();fG=oc.createGain();mG.connect(cp);fG.connect(cp);mG.gain.value=.45;fG.gain.value=1;
+window.__SW={C,shortsTitle:'막대 전사 잉크',S,ST,total,render,setCtx:c=>{ctx=c},offlineAudio(){const sr=44100,oc=new OfflineAudioContext(2,Math.ceil(sr*(total+2)),sr);ac=oc;const cp=oc.createDynamicsCompressor();cp.threshold.value=-14;cp.ratio.value=4;const out=oc.createGain();out.gain.value=1.6;cp.connect(out).connect(oc.destination);mG=oc.createGain();fG=oc.createGain();mG.connect(cp);fG.connect(cp);mG.gain.value=.45;fG.gain.value=1;
  for(const e of EV)snd(e[1],e[2],e[0]);
  S.forEach((s,i)=>{const sec=SEC[i];sec.forEach(([a,k],j)=>{if(!k)return;const end=j+1<sec.length?sec[j+1][0]:s.d,tr=TR[k],st=60/tr.bpm/4;let n=0;for(let t=a;t<end-.001;t+=st)noteStep(tr,n++,ST[i]+t+.05)})});
  return oc.startRendering()}};
