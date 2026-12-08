@@ -32,10 +32,10 @@ await pg.evaluate(()=>{
   const out=document.createElement('canvas');out.width=VW;out.height=VH;const o=out.getContext('2d'),wc=world.getContext('2d');
   const SW=window.__SW,CROP=720,K=1080/CROP;
   const C=Object.fromEntries(Object.entries(SW.C).map(([k,v])=>[k,[v.n,v.c=='#ffffff'?'#5a6478':v.c]])),TITLE=SW.shortsTitle||'막대 전사 잉크';
-  // 카메라: 화면 안 인물들의 양 끝 가운데를 최근 0.6초 동안 부드럽게 따라감
+  // 카메라: 쓰러지지 않은 인물들의 양 끝 가운데를 최근 0.6초 동안 부드럽게 따라감
   function camX(t){const si=SW.S.findIndex((s,i)=>t<SW.ST[i]+s.d);const i=si<0?SW.S.length-1:si,s=SW.S[i];let sum=0,n=0;
-    for(let k=0;k<=6;k++){let lo=1e9,hi=-1e9;const lt=Math.max(0,t-SW.ST[i]-k*.1);for(const id in s.A){const kf=s.A[id];let x=kf[0][1];for(let j=0;j<kf.length;j++){if(kf[j][0]<=lt)x=kf[j][1];if(j+1<kf.length&&kf[j][0]<=lt&&lt<kf[j+1][0]){const p=(lt-kf[j][0])/(kf[j+1][0]-kf[j][0]);x=kf[j][1]+(kf[j+1][1]-kf[j][1])*p}}
-      if(x>-20&&x<980){lo=Math.min(lo,x);hi=Math.max(hi,x)}}if(hi>=lo){sum+=(lo+hi)/2;n++}}
+    for(let k=0;k<=6;k++){let lo=1e9,hi=-1e9;const lt=Math.max(0,t-SW.ST[i]-k*.1);for(const id in s.A){const kf=s.A[id];let x=kf[0][1],ps=kf[0][3];for(let j=0;j<kf.length;j++){if(kf[j][0]<=lt){x=kf[j][1];ps=kf[j][3]}if(j+1<kf.length&&kf[j][0]<=lt&&lt<kf[j+1][0]){const p=(lt-kf[j][0])/(kf[j+1][0]-kf[j][0]);x=kf[j][1]+(kf[j+1][1]-kf[j][1])*p}}
+      const fd=s.fade&&s.fade[id];if(ps!='fallen'&&!(fd&&lt>fd[0])&&x>-20&&x<980){lo=Math.min(lo,x);hi=Math.max(hi,x)}}if(hi>=lo){sum+=(lo+hi)/2;n++}}
     const c=n?sum/n:480;return Math.max(CROP/2,Math.min(960-CROP/2,c))}
   function wrap(ctx,txt,maxW){const out=[];let line='';for(const ch of txt){if(ctx.measureText(line+ch).width>maxW&&line){out.push(line);line=ch}else line+=ch}if(line)out.push(line);return out}
   window.__frame=(t)=>{
