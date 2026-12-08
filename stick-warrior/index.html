@@ -43,6 +43,7 @@ input[type=range]{flex:1 1 220px;accent-color:var(--red);height:44px}
 .eps button small{color:var(--soft);font-size:15px}
 .eps button span{font-weight:700;font-size:19px;line-height:1.2}
 .eps button[aria-current=true]{border-color:var(--red);box-shadow:inset 4px 0 0 var(--red)}
+.astate{flex-basis:100%;order:9;color:var(--red);font-weight:700}
 footer{margin-top:22px;color:var(--soft);font-size:15px}
 @media(max-width:600px){.sub{min-height:56px}#mus,#sfx,#spd{padding:0 10px}}
 </style>
@@ -59,6 +60,7 @@ footer{margin-top:22px;color:var(--soft);font-size:15px}
   <button id="play">▶ 재생</button>
   <input type="range" id="seek" min="0" max="100" step="0.01" value="0" aria-label="재생 위치">
   <span class="time" id="time">0:00 / 0:00</span>
+  <span id="astate" class="astate" hidden>소리가 안 나면 화면을 한 번 눌러 주세요. 아이폰은 무음 모드도 확인해 주세요.</span>
   <button id="spd" aria-label="재생 속도">1배속</button>
   <button id="mus" aria-pressed="true">♪ 음악 켬</button>
   <button id="sfx" aria-pressed="true">효과음 켬</button>
@@ -223,7 +225,22 @@ function render(t){const si=sceneAt(t),s=S[si],lt=Math.min(t-ST[si],s.d-.001);cu
 
 /* ---------- 소리: 효과음 + 배경음악 (Web Audio로 직접 합성) ---------- */
 let mG=null,fG=null,musOn=true,sfxOn=true;
-function initAudio(){if(ac)return;ac=new (window.AudioContext||window.webkitAudioContext)();mG=ac.createGain();fG=ac.createGain();mG.gain.value=musOn?.2:0;fG.gain.value=sfxOn?.9:0;mG.connect(ac.destination);fG.connect(ac.destination)}
+let unlockEl=null;
+function silentWav(){const n=4410,b=new ArrayBuffer(44+n*2),v=new DataView(b),w=(o,t)=>{for(let i=0;i<t.length;i++)v.setUint8(o+i,t.charCodeAt(i))};w(0,'RIFF');v.setUint32(4,36+n*2,true);w(8,'WAVEfmt ');v.setUint32(16,16,true);v.setUint16(20,1,true);v.setUint16(22,1,true);v.setUint32(24,44100,true);v.setUint32(28,88200,true);v.setUint16(32,2,true);v.setUint16(34,16,true);w(36,'data');v.setUint32(40,n*2,true);return URL.createObjectURL(new Blob([b],{type:'audio/wav'}))}
+function initAudio(){
+ // 아이폰 무음 스위치가 켜져 있어도 소리가 나도록 오디오 세션을 '재생' 모드로 바꾼다
+ try{if(navigator.audioSession)navigator.audioSession.type='playback'}catch(e){}
+ try{if(!unlockEl){unlockEl=new Audio(silentWav());unlockEl.loop=true;unlockEl.setAttribute('playsinline','')}const pr=unlockEl.play();if(pr)pr.catch(()=>{})}catch(e){}
+ if(!ac){ac=new (window.AudioContext||window.webkitAudioContext)();const cp=ac.createDynamicsCompressor();cp.threshold.value=-14;cp.ratio.value=4;const out=ac.createGain();out.gain.value=1.6;cp.connect(out).connect(ac.destination);
+  mG=ac.createGain();fG=ac.createGain();mG.connect(cp);fG.connect(cp);setVol()}
+ if(ac.state!=='running')ac.resume().catch(()=>{});
+ // 짧은 무음 버퍼를 사용자 동작 안에서 재생해 모바일 오디오 잠금을 푼다
+ try{const bf=ac.createBuffer(1,1,22050),src=ac.createBufferSource();src.buffer=bf;src.connect(ac.destination);src.start(0)}catch(e){}
+ setTimeout(audioState,400)}
+function setVol(){if(mG){mG.gain.value=musOn?.45:0;fG.gain.value=sfxOn?1:0}}
+function audioState(){const el=$('astate');if(!el)return;const ok=ac&&ac.state==='running';el.hidden=ok;}
+addEventListener('pointerdown',()=>{if(ac&&ac.state!=='running')initAudio()});
+document.addEventListener('visibilitychange',()=>{if(!document.hidden&&ac&&playing)ac.resume().catch(()=>{})});
 function tone(f,t,d,{type='sine',v=.3,to=null,dest=fG,lp=0,att=.005}={}){const o=ac.createOscillator(),g=ac.createGain();o.type=type;o.frequency.setValueAtTime(f,t);if(to)o.frequency.exponentialRampToValueAtTime(to,t+d);g.gain.setValueAtTime(0,t);g.gain.linearRampToValueAtTime(v,t+att);g.gain.exponentialRampToValueAtTime(.0008,t+d);let n=o;if(lp){const fl=ac.createBiquadFilter();fl.type='lowpass';fl.frequency.value=lp;o.connect(fl);n=fl}n.connect(g).connect(dest);o.start(t);o.stop(t+d+.05)}
 let NB=null;function noise(t,d,{v=.4,type='lowpass',f=1000,to=null,q=1,dest=fG,pow=2}={}){if(!NB){NB=ac.createBuffer(1,ac.sampleRate*2,ac.sampleRate);const a=NB.getChannelData(0);for(let i=0;i<a.length;i++)a[i]=Math.random()*2-1}
  const s=ac.createBufferSource(),fl=ac.createBiquadFilter(),g=ac.createGain();s.buffer=NB;fl.type=type;fl.Q.value=q;fl.frequency.setValueAtTime(f,t);if(to)fl.frequency.exponentialRampToValueAtTime(to,t+d);g.gain.setValueAtTime(v,t);g.gain.exponentialRampToValueAtTime(.0008,t+d);s.connect(fl).connect(g).connect(dest);s.start(t,Math.random());s.stop(t+d+.05)}
@@ -285,14 +302,14 @@ $('eps').innerHTML=S.map((s,i)=>`<li><button data-i="${i}"><small>제${i+1}화 �
 const epBtns=[...document.querySelectorAll('#eps button')];
 function fit(){const r=cv.getBoundingClientRect(),dpr=Math.min(2,devicePixelRatio||1);cv.width=Math.round(r.width*dpr);cv.height=Math.round(r.height*dpr);ctx.setTransform(cv.width/W,0,0,cv.height/H,0,0)}
 const ro=new ResizeObserver(fit);ro.observe(cv);
-function setPlay(v){playing=v;$('play').textContent=v?'❚❚ 정지':'▶ 재생';if(v){poster.hidden=true;try{initAudio();ac.resume()}catch(e){}}}
+function setPlay(v){playing=v;$('play').textContent=v?'❚❚ 정지':'▶ 재생';if(v){poster.hidden=true;try{initAudio()}catch(e){}}}
 function go(t){T=cl(t,0,total);poster.hidden=true}
 $('play').onclick=()=>{if(T>=total-.01)T=0;setPlay(!playing)};
 poster.onclick=()=>{T=0;setPlay(true)};
 seek.oninput=()=>go(+seek.value);
 epBtns.forEach(b=>b.onclick=()=>{go(ST[+b.dataset.i]);setPlay(true)});
 const SPD=[1,1.5,.5];$('spd').onclick=e=>{speed=SPD[(SPD.indexOf(speed)+1)%3];e.target.textContent=speed+'배속'};
-const tog=(id,lbl,get,set)=>{$(id).onclick=e=>{set(!get());const on=get();e.currentTarget.textContent=lbl+(on?' 켬':' 끔');e.currentTarget.setAttribute('aria-pressed',on);if(ac){mG.gain.value=musOn?.2:0;fG.gain.value=sfxOn?.9:0}}};
+const tog=(id,lbl,get,set)=>{$(id).onclick=e=>{set(!get());const on=get();e.currentTarget.textContent=lbl+(on?' 켬':' 끔');e.currentTarget.setAttribute('aria-pressed',on);setVol()}};
 tog('mus','♪ 음악',()=>musOn,v=>musOn=v);tog('sfx','효과음',()=>sfxOn,v=>sfxOn=v);
 addEventListener('keydown',e=>{if(e.target.tagName=='INPUT'&&e.key!=' ')return;if(e.key==' '){e.preventDefault();$('play').click()}if(e.key=='ArrowRight')go(T+5);if(e.key=='ArrowLeft')go(T-5)});
 let last=performance.now(),started=false;
